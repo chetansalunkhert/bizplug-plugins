@@ -471,9 +471,14 @@ export function createGuesty(env: Env, deps: Deps = {}) {
    * Guesty's payment record takes no key that would make a repeat harmless. A record whose answer never arrived is
    * made again when BizPlug asks again; its note names the payment, so the host can see it is the same one.
    */
+  /**
+   * The providers a confirm may name: stay/1's own, and SkipCash and Xendit, which the listing's `confirm_providers`
+   * offers BizPlug (MSG-2120). Guesty records the payment the same way for each; only its note names the provider.
+   */
+  const PROVIDERS = ["stripe", "checkout-com", "dibsy", "skipcash", "xendit"];
   async function confirm(conn: Connected, id: string, body: Record<string, unknown>) {
     const p = body.payment as Record<string, unknown> | undefined;
-    if (!p || !["stripe", "checkout-com", "dibsy"].includes(p.provider as string) || typeof p.reference !== "string" || !p.reference || p.reference.length > 128 || !int(p.amount, 0, Number.MAX_SAFE_INTEGER) || typeof p.currency !== "string")
+    if (!p || !PROVIDERS.includes(p.provider as string) || typeof p.reference !== "string" || !p.reference || p.reference.length > 128 || !int(p.amount, 0, Number.MAX_SAFE_INTEGER) || typeof p.currency !== "string")
       throw bad("payment needs provider, reference, amount (minor units) and currency.");
     const b = bookingOf(conn, id);
     if (b.kind !== "hold") throw bad("Only a hold made for BizPlug's checkout is confirmed.");

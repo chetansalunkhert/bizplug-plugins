@@ -271,6 +271,23 @@ test("book bizplug_checkout: a 12-hour hold, confirmed once and its payment reco
   for (const text of [GUEST.name, GUEST.email, GUEST.phone, "2027-03-12", "43912", PAYMENT.reference, "GY-TEST01", reservationId, id, CLIENT_SECRET]) assert.ok(!stored.includes(text), text);
 });
 
+test("book bizplug_checkout: a hold paid with SkipCash or Xendit is confirmed, and the note names the provider (MSG-2120)", async () => {
+  for (const provider of ["skipcash", "xendit"]) {
+    const a = makeApp();
+    const t = await a.connect();
+    const offer = await quoteOf(a, t);
+    const hold = await book(a, t, offer.signature.jws);
+    assert.equal(hold.json.state, "held");
+    const payment = { ...PAYMENT, provider, reference: `${provider}-pay-1` };
+    assert.deepEqual((await confirm(a, t, hold.json.id as string, payment)).json, CONFIRMED, provider);
+    const [reservationId] = [...a.guesty.reservations.keys()];
+    assert.equal(a.guesty.reservations.get(reservationId), "confirmed");
+    const records = a.guesty.to(RECORD);
+    assert.equal(records.length, 1, "recorded once");
+    assert.equal((records[0].body as Record<string, unknown>).note, `Paid in BizPlug checkout (${provider} ${provider}-pay-1).`);
+  }
+});
+
 test("release: an unpaid hold is cancelled in Guesty, once, and cannot be paid afterwards", async () => {
   const a = makeApp();
   const t = await a.connect();
