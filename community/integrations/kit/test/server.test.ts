@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createServer } from "node:http";
 import { after, test } from "node:test";
 import { harbourAdapter } from "../example/adapter.ts";
-import { createCaller, devKeys, loadPrivateKey, run, type Env, type Running } from "../src/index.ts";
+import { createCaller, devKeys, listener, loadPrivateKey, run, type Env, type Running } from "../src/index.ts";
 import { bizplugKey, env } from "./helpers.ts";
 
 const dirs: string[] = [];
@@ -143,4 +144,21 @@ test("served with others, an adapter whose own settings are missing is skipped w
   // An adapter without `needs` (guesty, hospitable, lodgify, tilby) fails the start as it always has.
   const picky: Parameters<typeof run>[0][number] = { id: "picky", create() { throw new Error("PICKY_CLIENT_ID is not set"); } };
   await assert.rejects(run([harbourAdapter({ id: "alpha" }), picky], { env: shared, quiet: true, port: 0 }), /^Error: picky: PICKY_CLIENT_ID is not set$/);
+});
+
+test("an unexpected error answers 503 instead of dropping the connection, with or without a body, and the server stays up", async () => {
+  // A request that was read to its end is destroyed too (req.destroyed), so only a request that was not read to its
+  // end, or a response already gone, may be dropped.
+  const server = createServer(listener(async () => { throw new Error("unexpected"); }, "thrower"));
+  await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
+  const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  try {
+    for (const init of [{ method: "GET" }, { method: "POST", body: JSON.stringify({ unit: "a" }) }]) {
+      const res = await fetch(`${base}/v1/status`, init);
+      assert.equal(res.status, 503, `${init.method} answers 503`);
+      assert.deepEqual(await res.json(), { error: { code: "upstream_unavailable", message: "The adapter could not answer." } });
+    }
+  } finally {
+    await new Promise((ok) => server.close(ok));
+  }
 });

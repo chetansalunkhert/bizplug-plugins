@@ -10,6 +10,17 @@ what an adapter built on an older copy has to do. The version is also `KIT_VERSI
   changes in a way an existing adapter would fail; a DRAFT one may, and its entry here says so.
 - Every change to the kit adds to the newest entry, or starts a new one, in the same pull request.
 
+## 0.3.1 (2026-12-18)
+
+**Fixed**
+
+- An unexpected error answers 503 again instead of dropping the connection (`listener`, `src/server.ts`). The check
+  was `req.destroyed`, which is also true once a request has been read to its end, so every error after a request was
+  read closed the connection without an answer. It is now `res.destroyed || !req.complete`, as the Guesty adapter had
+  before the listeners moved into the kit; `test/server.test.ts` checks it with and without a body.
+
+**For your adapter:** nothing to do. Copy `src/server.ts` from this version to have the fix.
+
 ## 0.3.0 (2026-12-16)
 
 **Added**
