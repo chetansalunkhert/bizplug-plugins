@@ -37,7 +37,33 @@ const RETRY_WITHIN_MS = 2_500;
  * the same moment, two calls each; a host's own server may not take a burst of 40.
  */
 const MAX_IN_FLIGHT = 8;
+/**
+ * The most this adapter reads of one answer (a home's feed is a few kilobytes; fifty homes with their photos, a few
+ * hundred). The service this runs in serves every adapter from one process, so a system that answers with an endless
+ * or a huge page is cut off here rather than using up memory they all share.
+ */
+const MAX_ANSWER_BYTES = 2_000_000;
 const RECONNECT = "The booking system refused the saved API key; connect again with a valid key.";
+
+/** An answer's body as text, read no further than MAX_ANSWER_BYTES. */
+async function textOf(res: Response): Promise<string> {
+  if (!res.body) return "";
+  const reader = res.body.getReader();
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_ANSWER_BYTES) {
+      await reader.cancel().catch(() => undefined);
+      throw new AdapterError("upstream_unavailable", "The booking system's answer was too large.");
+    }
+    parts.push(value);
+  }
+  // The bytes are joined before they are decoded, so that a character is not cut in two between two parts.
+  return Buffer.concat(parts).toString("utf8");
+}
 
 /** Runs `task` when fewer than MAX_IN_FLIGHT calls are running; the others wait their turn in order. */
 const waiting: (() => void)[] = [];
@@ -177,8 +203,9 @@ export class DirectClient {
     if (res.status === 401 || res.status === 403) throw new AdapterError("unauthorized", RECONNECT);
     if (res.status >= 500 || res.status < 200 || (res.status >= 300 && res.status < 400)) throw new AdapterError("upstream_unavailable", `The booking system answered ${res.status}.`);
     try {
-      return { status: res.status, text: await res.text() };
-    } catch {
+      return { status: res.status, text: await textOf(res) };
+    } catch (e) {
+      if (e instanceof AdapterError) throw e;
       throw new AdapterError("upstream_unavailable", "The booking system did not finish its answer.");
     }
   }
@@ -251,72 +278,135 @@ export class DirectClient {
  * taken). An event without an end takes one day, and one with a DURATION the whole days it names. An event marked
  * cancelled (STATUS:CANCELLED) is left out: a cancelled reservation is not a stay.
  *
- * What cannot be read makes the whole feed unreadable: an event with no start, a date that is not one, an end before
- * its start, a duration with hours, a recurring event; a text that does not begin with BEGIN:VCALENDAR (an error
- * page that mentions it); and a feed that stops before END:VCALENDAR, inside an event or between two, since the
- * reservations after the cut are not known. A night is never offered on a calendar only partly understood.
+ * What cannot be read makes the whole feed unreadable, because a stay must never be read shorter than it is, nor a
+ * night offered on a calendar only partly understood:
+ *   - a text that does not begin with BEGIN:VCALENDAR (an error page that mentions it), and a feed that stops before
+ *     END:VCALENDAR, inside an event or between two, since the reservations after the cut are not known;
+ *   - an event with no start, a date that is not one, an end before its start, a duration with hours in it, a second
+ *     start, end or duration in the same event, or a duration beside an end;
+ *   - a start or an end that is not read as one (a damaged name, a stray mark before it, a line glued to the one
+ *     above), or found where it does not belong (at the calendar's own level, so its event lost its first line;
+ *     inside the event's alarm, where it would be lost): left alone it would make the stay one day or drop it;
+ *   - anything inside an event but its alarm, a line that opens or closes a component and carries more on it, a line
+ *     that closes what was not open, and any line inside a calendar that is not a property;
+ *   - a recurring event (RRULE, RDATE), whose other occurrences are nights the feed does not list.
  */
 export function reservedStays(ics: string): { start: string; end: string }[] {
   const unreadable = () => broken("calendar of reserved dates");
   /** A property's name, whatever its case (RFC 5545 reads names without one). */
   const nameOf = (line: string) => /^([A-Za-z0-9-]+)/.exec(line)?.[1].toUpperCase() ?? "";
-  /** What follows the first colon: the parameters, when there are any, come before it. */
-  const valueOf = (line: string) => (line.includes(":") ? line.slice(line.indexOf(":") + 1).trim() : "");
+  /** What follows the colon that ends the parameters; one inside quotes belongs to a parameter's value. */
+  const valueOf = (line: string) => {
+    for (let i = 0, quoted = false; i < line.length; i++) {
+      if (line[i] === '"') quoted = !quoted;
+      else if (line[i] === ":" && !quoted) return line.slice(i + 1).trim();
+    }
+    return "";
+  };
   // A byte-order mark goes, then lines folded by RFC 5545 (a line break, then a space or a tab) are joined, and empty
   // lines are skipped.
   const lines = ics.replace(/^\uFEFF/, "").replace(/\r\n[ \t]|\n[ \t]|\r[ \t]/g, "").split(/\r\n|\n|\r/).map((line) => line.trim()).filter(Boolean);
   const first = lines[0] ?? "";
   if (nameOf(first) !== "BEGIN" || valueOf(first).toUpperCase() !== "VCALENDAR") throw unreadable();
+  /** A date value with its spaces gone: a line folded with more than one space keeps them, and a date has none. */
+  const squeezed = (value: string) => value.replace(/\s+/g, "");
   /** A DATE or DATE-TIME value as the date it writes; null for anything else, a 30 February included. */
   const dateOf = (value: string) => {
-    const m = /^(\d{4})(\d{2})(\d{2})(?:T\d{6}(?:Z|[+-]\d{4})?)?$/i.exec(value);
-    const date = m ? `${m[1]}-${m[2]}-${m[3]}` : "";
-    if (!date || Number.isNaN(dayNumber(date))) return null;
+    const v = squeezed(value);
+    const m = /^(\d{4})(\d{2})(\d{2})(T\d{6}(?:Z|[+-]\d{4})?)?$/i.exec(v);
+    if (!m) return null;
+    const date = `${m[1]}-${m[2]}-${m[3]}`;
+    if (Number.isNaN(dayNumber(date))) return null;
     // 24:00 is midnight at the end of the day, which is the next day's first moment.
-    return /^T24/i.test(value.slice(8)) ? isoDay(dayNumber(date) + 1) : date;
+    return m[4] && /^T24/i.test(m[4]) ? isoDay(dayNumber(date) + 1) : date;
   };
-  /** A DURATION value (P3D, P1W, P1W2D) as whole days; null when it is not a number of nights (hours in it). */
+  /**
+   * A DURATION value (P3D, +P1W2D) as whole days; null when it is not a number of nights: hours, minutes or seconds
+   * in it, or nothing in it at all.
+   */
   const daysOf = (value: string) => {
-    const m = /^P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:\d+H)?(?:\d+M)?(?:\d+S)?)?$/i.exec(value);
-    return m && !/T/i.test(value) ? 7 * Number(m[1] ?? 0) + Number(m[2] ?? 0) : null;
+    const v = squeezed(value);
+    const m = /^\+?P(?:(\d+)W)?(?:(\d+)D)?(?:T(\d+H)?(\d+M)?(\d+S)?)?$/i.exec(v);
+    if (!m) return null;
+    const time = [m[3], m[4], m[5]];
+    if (time.some((t) => t !== undefined && parseInt(t, 10) !== 0)) return null;
+    const days = m[1] !== undefined || m[2] !== undefined;
+    const clock = /T/i.test(v);
+    // "P" alone, and "PT" with nothing in it, are not durations.
+    return (!days && !clock) || (clock && time.every((t) => t === undefined)) ? null : 7 * Number(m[1] ?? 0) + Number(m[2] ?? 0);
   };
   const out: { start: string; end: string }[] = [];
-  let event: { start?: string; end?: string; duration?: number; status?: string } | null = null;
-  /** A component inside the event (its alarm) is open: its lines are not the event's. */
-  let inside = 0;
+  /** The components open at this line, the innermost last (RFC 5545 §3.4). */
+  const open: string[] = [];
+  let event: { start?: string; end?: string; duration?: number; status?: string; wholeDays?: boolean } | null = null;
   let ended = false;
   for (const line of lines) {
     const name = nameOf(line);
     const value = valueOf(line).toUpperCase();
-    if (name === "END" && value === "VCALENDAR") ended = true;
-    else if (name === "BEGIN") {
-      if (event) inside++;
-      else if (value === "VEVENT") event = {};
+    // A line that opens or closes a component names it and nothing else: more on it is a line that lost its break,
+    // and what follows on it may be a reservation.
+    if ((name === "BEGIN" || name === "END") && /\s/.test(value)) throw unreadable();
+    // Inside a calendar every line is a property, a name, a colon and a value: anything else has lost its shape.
+    if (open.length && !line.includes(":")) throw unreadable();
+    if (name === "BEGIN") {
+      if (value === "VCALENDAR") {
+        open.length = 0;
+        ended = false;
+      }
+      // An event holds nothing but its alarm (RFC 5545 §3.6.1): anything else in it could be hiding its end.
+      else if (open.includes("VEVENT") && value !== "VALARM") throw unreadable();
+      open.push(value);
+      if (value === "VEVENT") event = { wholeDays: true };
+      // Another component of a calendar (a time zone, a to-do) holds no reservation of its own.
     } else if (name === "END") {
-      if (!event) continue;
-      if (inside) inside--;
-      else {
-        if (value !== "VEVENT" || !event.start) throw unreadable();
+      if (value === "VCALENDAR") {
+        // The calendar ended inside an event: that event's own end was lost.
+        if (event) throw unreadable();
+        ended = true;
+        open.length = 0;
+      }
+      // Nothing open, or another component open: this line's own partner was lost.
+      else if (open.pop() !== value) throw unreadable();
+      if (value === "VEVENT" && event) {
+        if (!event.start) throw unreadable();
         if (event.status !== "CANCELLED") {
-          // RFC 5545: an event with neither DTEND nor DURATION takes one day.
-          const end = event.end ?? isoDay(dayNumber(event.start) + Math.max(1, event.duration ?? 0));
+          // RFC 5545: a DURATION or a DTEND, never both.
+          if (event.duration !== undefined && event.end !== undefined) throw unreadable();
+          let end = event.end ?? isoDay(dayNumber(event.start) + Math.max(1, event.duration ?? 0));
+          // RFC 5545 forbids an all-day event that ends the day it starts. A one-night stay written with an inclusive
+          // end looks exactly like that, so that night is taken rather than none.
+          if (event.wholeDays && end === event.start) end = isoDay(dayNumber(event.start) + 1);
           if (!(dayNumber(end) >= dayNumber(event.start))) throw unreadable();
           out.push({ start: event.start, end });
         }
         event = null;
       }
-    } else if (event && !inside) {
-      if (name === "DTSTART" || name === "DTEND") {
-        const date = dateOf(value);
-        if (!date) throw unreadable();
-        event[name === "DTSTART" ? "start" : "end"] = date;
-      } else if (name === "DURATION") {
-        const days = daysOf(value);
-        if (days === null) throw unreadable();
-        event.duration = days;
-      } else if (name === "STATUS") event.status = value;
-      // A recurring event reserves nights the feed does not list, so none of it is read.
-      else if (name === "RRULE" || name === "RDATE") throw unreadable();
+    } else if (event) {
+      if (open[open.length - 1] === "VEVENT") {
+        if (name === "DTSTART" || name === "DTEND") {
+          // RFC 5545: a start and an end are each there once; a second one could only hide the first.
+          if (event[name === "DTSTART" ? "start" : "end"] !== undefined) throw unreadable();
+          const date = dateOf(value);
+          if (!date) throw unreadable();
+          event[name === "DTSTART" ? "start" : "end"] = date;
+          event.wholeDays = Boolean(event.wholeDays) && !/T/i.test(squeezed(value));
+        } else if (name === "DURATION") {
+          if (event.duration !== undefined) throw unreadable();
+          const days = daysOf(value);
+          if (days === null) throw unreadable();
+          event.duration = days;
+        } else if (name === "STATUS") event.status = value;
+        // A recurring event reserves nights the feed does not list, so none of it is read.
+        else if (name === "RRULE" || name === "RDATE") throw unreadable();
+        // A start or an end that was not read as one would leave the stay shorter than it is.
+        else if (/DT(?:START|END)/i.test(line)) throw unreadable();
+      }
+      // The event's alarm is open. An alarm has no end of its own, so one in it could only be the event's, misplaced,
+      // and would be lost.
+      else if (/DTEND/i.test(line)) throw unreadable();
+    } else if (open[open.length - 1] === "VCALENDAR" && /DT(?:START|END)/i.test(line)) {
+      // A start or an end at the calendar's own level: the event it belonged to lost its first line.
+      throw unreadable();
     }
   }
   // A feed that stopped early may have lost an event's end, or the reservations after the cut.

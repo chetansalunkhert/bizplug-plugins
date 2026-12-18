@@ -274,12 +274,37 @@ test("the reserved-dates feed: folded lines, date-times and a missing end are re
     event(["DTSTART;VALUE=DATE:20270420", "RRULE:FREQ=WEEKLY"]),
     event(["DTSTART;VALUE=DATE:20270420", "RDATE;VALUE=DATE:20270427"]),
     event(["DTSTART;VALUE=DATE:20270420", "BEGIN:VALARM", "ACTION:DISPLAY"]),
+    // A start or an end that is not read as one would leave the stay one day, and its other nights offered.
+    event(["DTSTART;VALUE=DATE:20270420", "\u200bDTEND;VALUE=DATE:20270423"]),
+    event(["DTSTART;VALUE=DATE:20270420", "\u0000DTEND;VALUE=DATE:20270423"]),
+    event(["DTSTART;VALUE=DATE:20270420", "DTENDX;VALUE=DATE:20270423"]),
+    event(["DTSTART;VALUE=DATE:20270420", "DESCRIPTION:See you then", " DTEND;VALUE=DATE:20270423"]),
+    // A second start, end or duration can only hide the first; a duration and an end never go together.
+    event(["DTSTART;VALUE=DATE:20270420", "DTEND;VALUE=DATE:20270423", "DTSTART;VALUE=DATE:20270501", "DTEND;VALUE=DATE:20270505"]),
+    event(["DTSTART;VALUE=DATE:20270420", "DTEND;VALUE=DATE:20270423", "DTEND;VALUE=DATE:20270430"]),
+    event(["DTSTART;VALUE=DATE:20270420", "DURATION:P3D", "DURATION:P1D"]),
+    event(["DTSTART;VALUE=DATE:20270420", "DURATION:P3D", "DTEND;VALUE=DATE:20270423"]),
+    // Anything inside an event but its alarm may hide its end; an alarm closes as what it opened as.
+    event(["DTSTART;VALUE=DATE:20270420", "BEGIN:X-FOO", "DTEND;VALUE=DATE:20270423", "END:X-FOO"]),
+    event(["DTSTART;VALUE=DATE:20270420", "DTEND;VALUE=DATE:20270423", "BEGIN:VALARM", "END:VTODO"]),
+    // A line that opens or closes a component and carries more on it lost its break.
+    "BEGIN:VEVENT UID:2@casa-azul.example DTSTART;VALUE=DATE:20270420 DTEND;VALUE=DATE:20270423 END:VEVENT",
+    "END:VEVENT BEGIN:VEVENT",
+    // An event whose first line was lost leaves its dates at the calendar's own level, and its end with nothing open.
+    "UID:2@casa-azul.example DTSTART;VALUE=DATE:20270420 DTEND;VALUE=DATE:20270423",
+    "DTSTART;VALUE=DATE:20270420\r\nDTEND;VALUE=DATE:20270423\r\nEND:VEVENT",
+    "END:VEVENT",
+    // An end inside the event's alarm would be lost.
+    event(["DTSTART;VALUE=DATE:20270420", "BEGIN:VALARM", "TRIGGER:-PT1H", "DTEND;VALUE=DATE:20270423", "END:VALARM"]),
+    // A line inside a calendar that is not a property.
+    "not a property at all",
   ];
   for (const bad of unreadable) assert.throws(() => reservedStays(feedOf([good, bad])), JSON.stringify(bad));
   // A feed that stops early may have lost an event's end, or the reservations after the cut.
   assert.throws(() => reservedStays(`${feedOf([good]).replace("END:VCALENDAR", "")}BEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20270420\r\n`));
   assert.throws(() => reservedStays(feedOf([good]).replace("END:VCALENDAR", "")), "cut between two events");
   assert.throws(() => reservedStays("BEGIN:VCALENDAR\r\n"), "cut after its first line");
+  assert.throws(() => reservedStays(feedOf([good]) + feedOf([stayOf(2, "2027-04-24", "2027-04-26")]).replace("END:VCALENDAR", "")), "a second calendar in the same text, cut short");
   // An error page that mentions a calendar is not one.
   for (const page of ["<html>Not found</html>", "<html><pre>BEGIN:VCALENDAR\nEND:VCALENDAR</pre></html>", "BEGIN:VCALENDAR"])
     assert.throws(() => reservedStays(page), page);
@@ -305,6 +330,14 @@ test("the reserved-dates feed: a cancelled reservation is not a stay; offsets, d
         event(["UID:7@casa-azul.example", "DTSTART;VALUE=DATE:20270901", "DURATION:P2W"]),
         // An end written as 24:00 is the end of that day, so the day itself is taken.
         event(["UID:8@casa-azul.example", "DTSTART;VALUE=DATE:20270910", "DTEND:20270911T240000Z"]),
+        // A zone name in quotes with a colon in it; a value whose line was folded with more than one space.
+        event(["UID:9@casa-azul.example", 'DTSTART;TZID="Etc:New_York":20271005T150000', "DTEND;VALUE=DATE:2027\r\n 1008"]),
+        // A duration with a leading plus, and one whose time part is zero.
+        event(["UID:10@casa-azul.example", "DTSTART;VALUE=DATE:20271101", "DURATION:+P3D"]),
+        event(["UID:11@casa-azul.example", "DTSTART;VALUE=DATE:20271110", "DURATION:P1W2DT0H0M0S"]),
+        // An all-day event that ends the day it starts takes that night; the same moment twice takes none.
+        stayOf(12, "2027-12-01", "2027-12-01"),
+        event(["UID:13@casa-azul.example", "DTSTART:20271210T100000Z", "DTEND:20271210T100000Z"]),
       ]),
     ),
     [
@@ -316,6 +349,11 @@ test("the reserved-dates feed: a cancelled reservation is not a stay; offsets, d
       { start: "2027-07-01", end: "2027-07-10" },
       { start: "2027-09-01", end: "2027-09-15" },
       { start: "2027-09-10", end: "2027-09-12" },
+      { start: "2027-10-05", end: "2027-10-08" },
+      { start: "2027-11-01", end: "2027-11-04" },
+      { start: "2027-11-10", end: "2027-11-19" },
+      { start: "2027-12-01", end: "2027-12-02" },
+      { start: "2027-12-10", end: "2027-12-10" },
     ],
   );
 });
@@ -335,7 +373,7 @@ test("calendar and quote: nights a cancelled reservation took are open again; a 
   assert.equal((await quoteFor(app, token, { ...STAY, check_in: "2027-04-19", check_out: "2027-04-22" })).answer.state, "quoteable", "the cancelled nights can be booked");
   assert.deepEqual((await quoteFor(app, token, { ...STAY, check_in: "2027-04-21", check_out: "2027-04-24" })).offer.availability, { available: false, reason: "dates_unavailable" });
 
-  for (const text of [feedOf([stayOf(1, "2027-04-20", "2027-04-23", "RRULE:FREQ=WEEKLY")]), feedOf([stayOf(1, "2027-04-20", "2027-04-23")]).replace("END:VCALENDAR", ""), "<html>Not found</html>", "<html><pre>BEGIN:VCALENDAR\r\nEND:VCALENDAR</pre></html>"]) {
+  for (const text of [feedOf([stayOf(1, "2027-04-20", "2027-04-23", "RRULE:FREQ=WEEKLY")]), feedOf([stayOf(1, "2027-04-20", "2027-04-23")]).replace("END:VCALENDAR", ""), "<html>Not found</html>", "<html><pre>BEGIN:VCALENDAR\r\nEND:VCALENDAR</pre></html>", event(["DTSTART;VALUE=DATE:20270420", "\u200bDTEND;VALUE=DATE:20270423"])]) {
     const brokenFeed = makeApp({ host: fakeHost({ now: () => NOW, on: (c) => (c.path === "/api/ecbo/1" ? calendar(text) : undefined) }) });
     const t = await brokenFeed.connect();
     const c = await brokenFeed.bizplug.call("GET", "/v1/calendar?unit=1&from=2027-04-19&to=2027-04-24", { token: t });
@@ -343,6 +381,24 @@ test("calendar and quote: nights a cancelled reservation took are open again; a 
     const q = await brokenFeed.bizplug.call("POST", "/v1/quote", { token: t, body: { ...STAY, check_in: "2027-04-20", check_out: "2027-04-22" } });
     assert.deepEqual([q.status, q.json.error.code], [503, "upstream_unavailable"], "and no stay is priced on it");
   }
+});
+
+test("an answer is read no further than two megabytes: a larger one is refused with the reason, and one just under is read", async () => {
+  // A good calendar with one long padding property, as long as asked for.
+  const padded = (n: number) => `BEGIN:VCALENDAR\r\n${stayOf(1, "2027-04-20", "2027-04-23")}\r\nX-PAD:${"a".repeat(n)}\r\nEND:VCALENDAR\r\n`;
+  const feedOf_ = (n: number) => makeApp({ host: fakeHost({ now: () => NOW, on: (c) => (c.path === "/api/ecbo/1" ? calendar(padded(n)) : undefined) }) });
+  const under = await feedOf_(1_900_000);
+  const cal = await under.bizplug.call("GET", "/v1/calendar?unit=1&from=2027-04-19&to=2027-04-24", { token: await under.connect() });
+  assert.deepEqual(cal.json.days.map((d: { available: boolean }) => d.available), [true, false, false, false, true, true]);
+  const over = await feedOf_(2_100_000);
+  const c = await over.bizplug.call("GET", "/v1/calendar?unit=1&from=2027-04-19&to=2027-04-24", { token: await over.connect() });
+  assert.deepEqual([c.status, c.json.error.code], [503, "upstream_unavailable"]);
+  assert.match(c.json.error.message, /too large/);
+  // The adapter's memory is every adapter's in the service it runs in, so a list of homes too large is refused at connect, with the reason.
+  const bigList = makeApp({ host: fakeHost({ now: () => NOW, on: (c) => (c.path === "/api/listings" ? Response.json([{ padding: "a".repeat(2_100_000) }]) : undefined) }) });
+  const no = await bigList.bizplug.call("POST", "/v1/connect", { body: { fields: { api_base: API, api_key: KEY } } });
+  assert.equal(no.status, 400);
+  assert.match(no.json.error.message, /too large/);
 });
 
 test("the booking page: the home's page with the WP Booking System date parameters and the guests", () => {

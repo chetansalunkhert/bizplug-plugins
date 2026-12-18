@@ -23,6 +23,10 @@ host's system.
 
 The exact fields and error codes are in `src/client.ts`.
 
+The adapter reads at most 2 MB of one answer. A larger one is refused as unreadable: the service it runs in serves
+every adapter from one process, so a system that answers with an endless or a huge page must not use up the memory
+they all share.
+
 ## What it answers BizPlug
 
 | Call | Answered from |
@@ -50,14 +54,26 @@ guest asks. Nobody uploads the dates as a file.
   offset, and one written as 24:00 takes its own day too.
 - An event with a `DURATION` takes the whole days and weeks it names; one with neither `DTEND` nor `DURATION` takes
   one day.
+- An all-day event whose end is its own day, which the format forbids, takes that one night: a one-night stay written
+  with an inclusive end looks exactly like that. A moment written twice takes none.
 - An event marked `STATUS:CANCELLED` was cancelled: its nights are free.
 - Two events over the same nights reserve them once.
 - What cannot be read makes the whole feed unreadable, and the adapter answers 503 for that home's calendar and for
-  any stay in it: an event with no start, a date that is not one, an end before the start, a duration with hours in
-  it, or a recurring event (`RRULE` or `RDATE`); a text that does not begin with `BEGIN:VCALENDAR` (an error page
-  that mentions one); and a feed that stops before `END:VCALENDAR`, inside an event or between two, because the
-  reservations after the cut are not known. A night is never offered on a calendar only partly understood. BizPlug
-  then uses the homes and dates the host published instead, and shows the error on the host's Integrations tile.
+  any stay in it. A stay must never be read shorter than it is, nor a night offered on a calendar only partly
+  understood:
+  - a text that does not begin with `BEGIN:VCALENDAR` (an error page that mentions one), and a feed that stops before
+    `END:VCALENDAR`, inside an event or between two, because the reservations after the cut are not known;
+  - an event with no start, a date that is not one, an end before the start, a duration with hours in it, a second
+    start, end or duration in the same event, or a duration beside an end;
+  - a start or an end that is not read as one (a damaged name, a stray mark before it, a line glued to the one
+    above), or found where it does not belong: at the calendar's own level, so its event lost its first line, or
+    inside the event's alarm, where it would be lost;
+  - anything inside an event but its alarm, a line that opens or closes a component and carries more on it, a line
+    that closes what was not open, and any line inside a calendar that is not a property;
+  - a recurring event (`RRULE` or `RDATE`), whose other occurrences are nights the feed does not list.
+
+  BizPlug then uses the homes and dates the host published instead, and shows the error on the host's Integrations
+  tile.
 
 When the feed or the rates cannot be read (the system is down, answers slowly or in another form), BizPlug falls
 back the same way: the plugin shows the host's published homes with the dates the host uploaded, and nothing is
