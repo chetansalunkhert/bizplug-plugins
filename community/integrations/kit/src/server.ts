@@ -41,7 +41,8 @@ export function listener(handle: Handler, name = "bizplug-adapter") {
       res.end(Buffer.from(await response.arrayBuffer()));
     } catch (e) {
       // A client that hung up, or a request node cannot turn into a Request. Never the error's text.
-      if (req.destroyed || res.destroyed) return void res.destroy();
+      // (Not req.destroyed: that is also true of a request that was read to its end.)
+      if (res.destroyed || !req.complete) return void res.destroy();
       console.error(`${name}: request failed`, e instanceof Error ? e.name : typeof e);
       refuse(res, e instanceof TypeError ? 400 : 503, e instanceof TypeError ? "The request could not be read." : "The adapter could not answer.");
     }

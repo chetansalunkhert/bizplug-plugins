@@ -1,6 +1,6 @@
 {
   "name": "bizplug-adapter-kit",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "What every BizPlug adapter needs that is not about its business system: sealed connection tokens, signed offers, BizPlug's request signature, the routes of each contract, a client for a system that is an MCP server, and a server. No dependencies, no database.",
   "license": "MIT",
   "private": true,

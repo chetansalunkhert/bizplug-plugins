@@ -46,6 +46,7 @@ as a request by email. `bizplug_checkout` is not used for orders.
 
 | Kit | Works with plug-ins | What changed for a plug-in |
 | --- | --- | --- |
+| 0.3.1 | 0.77.0 and later, each for the contracts its version calls (above) | Nothing. An unexpected error in the adapter answers 503 again instead of dropping the connection. |
 | 0.3.0 | 0.77.0 and later, each for the contracts its version calls (above) | Nothing for the contracts it had. `market/1` is new, for the Market outlook activity. |
 | 0.2.0 | 0.77.0 and later, each for the contracts its version calls (above) | Nothing. `McpClient` is how an adapter reaches its own system; BizPlug calls the adapter as before. |
 | 0.1.0 | 0.77.0 and later, each for the contracts its version calls (above) | |
