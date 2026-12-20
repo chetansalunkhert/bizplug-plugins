@@ -33,7 +33,7 @@ const READ_TIMEOUT_MS = 4_000;
 /** A failed read is tried again only when it failed within this long: the second try must fit in BizPlug's 8 s. */
 const RETRY_WITHIN_MS = 2_500;
 /**
- * At most this many calls to the business's API at once, from this process. BizPlug asks for up to 20 calendars at
+ * At most this many calls to one booking system at once, from this process. BizPlug asks for up to 20 calendars at
  * the same moment, two calls each; a host's own server may not take a burst of 40.
  */
 const MAX_IN_FLIGHT = 8;
@@ -65,17 +65,25 @@ async function textOf(res: Response): Promise<string> {
   return Buffer.concat(parts).toString("utf8");
 }
 
-/** Runs `task` when fewer than MAX_IN_FLIGHT calls are running; the others wait their turn in order. */
-const waiting: (() => void)[] = [];
-let running = 0;
-export async function gate<T>(task: () => Promise<T>): Promise<T> {
-  if (running >= MAX_IN_FLIGHT) await new Promise<void>((go) => waiting.push(go));
-  running++;
+/** The calls running to each booking system, and those waiting for one to end. A system with neither is not kept. */
+const lanes = new Map<string, { running: number; waiting: (() => void)[] }>();
+/**
+ * Runs `task` when fewer than MAX_IN_FLIGHT calls to `system` are running; the others wait their turn in order, and
+ * one that is `urgent` goes before them. Each system has its own places: this process serves every business, and one
+ * whose system hangs must not keep the others waiting.
+ */
+export async function gate<T>(system: string, task: () => Promise<T>, urgent = false): Promise<T> {
+  const lane = lanes.get(system) ?? { running: 0, waiting: [] };
+  lanes.set(system, lane);
+  // A call that ends hands its place to the next one waiting, so the count does not change then.
+  if (lane.running >= MAX_IN_FLIGHT) await new Promise<void>((go) => (urgent ? lane.waiting.unshift(go) : lane.waiting.push(go)));
+  else lane.running++;
   try {
     return await task();
   } finally {
-    running--;
-    waiting.shift()?.();
+    const next = lane.waiting.shift();
+    if (next) next();
+    else if (--lane.running === 0) lanes.delete(system);
   }
 }
 
@@ -174,15 +182,15 @@ export class DirectClient {
    *   - it is not known what the system would say: no answer in time, a 5xx.
    * Other 4xx answers are returned to the caller, which reads them (the Quote API says no with a 4xx).
    */
-  private async get(path: string, query: [string, string][], keyed: boolean, timeoutMs = READ_TIMEOUT_MS): Promise<{ status: number; text: string }> {
+  private async get(path: string, query: [string, string][], keyed: boolean, timeoutMs = READ_TIMEOUT_MS, urgent = false): Promise<{ status: number; text: string }> {
     const started = Date.now();
     try {
-      return await gate(() => this.once(path, query, keyed, timeoutMs));
+      return await gate(this.deps.api, () => this.once(path, query, keyed, timeoutMs), urgent);
     } catch (e) {
       // Every call here only reads, so one that failed quickly (a 5xx, a dropped connection) is asked once more
       // while BizPlug is still waiting. A refused key, or a call that already used its time, is not.
       if (!(e instanceof AdapterError) || e.code !== "upstream_unavailable" || Date.now() - started > RETRY_WITHIN_MS) throw e;
-      return gate(() => this.once(path, query, keyed, Math.min(timeoutMs, READ_TIMEOUT_MS)));
+      return gate(this.deps.api, () => this.once(path, query, keyed, Math.min(timeoutMs, READ_TIMEOUT_MS)), urgent);
     }
   }
 
@@ -210,8 +218,8 @@ export class DirectClient {
     }
   }
 
-  private async getJson(path: string, query: [string, string][], timeoutMs?: number): Promise<{ status: number; body: unknown }> {
-    const r = await this.get(path, query, true, timeoutMs);
+  private async getJson(path: string, query: [string, string][], timeoutMs?: number, urgent = false): Promise<{ status: number; body: unknown }> {
+    const r = await this.get(path, query, true, timeoutMs, urgent);
     try {
       return { status: r.status, body: JSON.parse(r.text) };
     } catch {
@@ -220,15 +228,15 @@ export class DirectClient {
   }
 
   /** Every home of the business. A home without an id or a name is left out. */
-  async homes(): Promise<Home[]> {
-    const r = await this.getJson("/listings", [], LIST_TIMEOUT_MS);
+  async homes(timeoutMs = LIST_TIMEOUT_MS): Promise<Home[]> {
+    const r = await this.getJson("/listings", [], timeoutMs);
     if (r.status !== 200 || !Array.isArray(r.body)) throw broken("list of homes");
     return r.body.map(homeOf).filter((h): h is Home => h !== null);
   }
 
   /** The days of one home, `from` to `to` (both included), by date. A day the API left out is not in it. */
-  async rates(id: number, from: string, to: string): Promise<Map<string, RateDay>> {
-    const r = await this.getJson("/rates", [["propertyid", String(id)], ["mindate", from], ["maxdate", to]]);
+  async rates(id: number, from: string, to: string, timeoutMs = READ_TIMEOUT_MS): Promise<Map<string, RateDay>> {
+    const r = await this.getJson("/rates", [["propertyid", String(id)], ["mindate", from], ["maxdate", to]], timeoutMs);
     if (r.status !== 200 || !Array.isArray(r.body)) throw broken("rates");
     const days = new Map<string, RateDay>();
     for (const d of r.body) {
@@ -238,9 +246,9 @@ export class DirectClient {
     return days;
   }
 
-  /** The complete price of one stay, or why the system will not price it. */
-  async quote(id: number, checkIn: string, checkOut: string): Promise<Quote | QuoteRefusal> {
-    const r = await this.getJson("/quote", [["propertyid", String(id)], ["check_in", checkIn], ["check_out", checkOut]]);
+  /** The complete price of one stay, or why the system will not price it. A guest waits for it: it goes before the reads of a month. */
+  async quote(id: number, checkIn: string, checkOut: string, timeoutMs = READ_TIMEOUT_MS): Promise<Quote | QuoteRefusal> {
+    const r = await this.getJson("/quote", [["propertyid", String(id)], ["check_in", checkIn], ["check_out", checkOut]], timeoutMs, true);
     const b = record(r.body) ? r.body : {};
     if (r.status === 200 && b.status === "quoted") {
       if (!record(b.taxes)) throw broken("quote");
@@ -265,8 +273,8 @@ export class DirectClient {
   }
 
   /** The reserved stays of one home (its iCalendar feed, which needs no key). */
-  async reserved(id: number): Promise<{ start: string; end: string }[]> {
-    const r = await this.get(`/ecbo/${id}`, [], false);
+  async reserved(id: number, timeoutMs = READ_TIMEOUT_MS): Promise<{ start: string; end: string }[]> {
+    const r = await this.get(`/ecbo/${id}`, [], false, timeoutMs);
     if (r.status !== 200) throw broken("calendar of reserved dates");
     return reservedStays(r.text);
   }
