@@ -15,6 +15,7 @@ Activities are open source. An activity is a folder of plain files: no server, n
 | [Watch and listen](activities/watch-and-listen/) | Picks a clip from a shelf and plays it in the card, with chapters. Video, audio and live streams; YouTube, Vimeo and Mux. Nothing plays until a tap. | media                 | one screen | [computer](activities/watch-and-listen/preview-desktop.png), [phone](activities/watch-and-listen/preview-mobile.png) |
 | [Build mine](activities/build-mine/)             | Gives a website address, watches a preview of their own card being built against a clock, can get the next steps by email, and a code that starts their plugin in the portal.                           | job, share, mail, claim | two screens | [computer](activities/build-mine/preview-desktop.png), [phone](activities/build-mine/preview-mobile.png)             |
 | [Step by step](activities/step-by-step/)         | Ticks off the business's steps, each with what to do, a link and its minutes, and sees how many are left.             | data                  | one screen | [computer](activities/step-by-step/preview-desktop.png), [phone](activities/step-by-step/preview-mobile.png)         |
+| [Newsletter brief](activities/newsletter-brief/) | Plays a newsletter's latest issues as photo stories, says who they are to get the stories for them first, and swipes to build a reading list. Dates count down. From plugin 0.162.0. | data | one screen | [computer](activities/newsletter-brief/preview-desktop.png), [phone](activities/newsletter-brief/preview-mobile.png) |
 | [Go live in 3 minutes](activities/three-minute/) | Gives a website address and watches the clock while the site is read, the plugin is started in the portal with its services and questions, put on its test address and checked in ChatGPT. | job, claim | one screen | [computer](activities/three-minute/preview-desktop.png), [phone](activities/three-minute/preview-mobile.png) |
 | [Market outlook](activities/market-outlook/) | Sees what prediction markets expect on the questions the business chose, with the source and the time, can guess first, and can ask the business about it. Nothing can be traded. | market, handoff | one screen | [computer](activities/market-outlook/preview-desktop.png), [phone](activities/market-outlook/preview-mobile.png) |
 | [Microphone test](activities/microphone-test/) | Says something for five seconds and sees whether a card may use the microphone in this chat, its level, and plays it back. Nothing leaves the device. BizPlug's own activities only, for now. | none | none | [computer](activities/microphone-test/preview-desktop.png), [phone](activities/microphone-test/preview-mobile.png) |
@@ -142,6 +143,9 @@ Your HTML asks the card to act with attributes:
 | `data-act-call="<tool>"`    | Calls a tool. `data-act-args='{"k":"v"}'` gives fixed inputs, `data-act-form` sends the inputs inside the nearest `data-act-fields`, `data-act-then="<screen>"` opens a screen once it has answered. |
 | `data-act-ui="key:value"`   | Keeps a small value and draws again. Several with `;`. An empty value clears it.                                                                                                                     |
 | `data-act-seek="<seconds>"` | Jumps the playing clip to that time.                                                                                                                                                                 |
+| `data-act-until="2027-01-31"` | Writes the days left until that day: "12 days left", "Today", "Closed" (plugin 0.162.0). |
+| `data-act-auto="7000"`       | On a button: the runtime presses it after that many milliseconds in view. Pressing a `data-act-hold` element pauses it, `data-act-auto-bar` fills up meanwhile, and it never runs with reduced motion. Start it only from a tap (0.162.0). |
+| `data-act-drag`              | A card to drag sideways. Let go far enough, it presses the button with `data-act-swipe="left"` or `"right"`, so the same choice always has a button too (0.162.0). |
 | `data-href="https://..."`   | Opens an address.                                                                                                                                                                                    |
 | `data-ask="<text>"`         | Sends the text to the chat as the customer's question.                                                                                                                                               |
 
@@ -207,7 +211,7 @@ The checker reads the files, runs your `walk` and draws every screen, dark and l
 3. **Sound and video only on a tap.** Nothing plays by itself.
 4. **No sensitive data.** No passwords, card, bank or ID numbers, in a data file or an input.
 5. **No code on the server, no network in the card.** Tools name capabilities. Screens and games are pure functions.
-6. **Small.** 4 tools, 6 screens, 2 data files, 24,000 characters of `screen.js`, 16,000 of `screen.css`, 32,000 of `game.js`.
+6. **Small.** 4 tools, 6 screens, 2 data files, 24,000 characters of `screen.js`, 16,000 of `screen.css`, 200,000 of `game.js`.
 7. **Made-up samples.** `sample.json` holds no real person and no real business's private data.
 8. **Your own work.** A game or screen is not a copy of someone else's game, characters or art.
 

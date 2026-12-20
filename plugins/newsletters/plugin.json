@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "bizplug-newsletters",
-  "version": "0.157.0",
+  "version": "0.162.0",
   "description": "The newsletters & publications plugin from BizPlug. Main function: read, search and act on a newsletter. It works from the business's own published profile, covering the newsletter's issues and what each one covers, the events, jobs and news it features, how often it comes out, how to subscribe, and how to submit an event, a job or a story or to sponsor it, and sends requests to the business to confirm. It never takes payment and only shares what the business has published. Share only what the publisher has published in its issues and lists. Never invent an event's time or price, a job's details or a story's facts, and never promise that a submitted event, job or story will be published or that a sponsor will get a placement. Provided by BizPlug: https://www.bizplug.ai, info@bizplug.ai.",
   "author": {
     "name": "Bart Cant - msg2ai",
@@ -19,7 +19,7 @@
         "longDescription": "The newsletters & publications plugin from BizPlug. Main function: read, search and act on a newsletter. It works from the business's own published profile, covering the newsletter's issues and what each one covers, the events, jobs and news it features, how often it comes out, how to subscribe, and how to submit an event, a job or a story or to sponsor it, and sends requests to the business to confirm. It never takes payment and only shares what the business has published. Share only what the publisher has published in its issues and lists. Never invent an event's time or price, a job's details or a story's facts, and never promise that a submitted event, job or story will be published or that a sponsor will get a placement. Provided by BizPlug: https://www.bizplug.ai, info@bizplug.ai.",
         "defaultPrompt": [
           "Read, search and act on a newsletter",
-          "Which events in this month's issue are virtual or in Charlotte?",
+          "Which events in the latest issue are online?",
           "How do I contact the business?"
         ],
         "category": "Business",
@@ -47,7 +47,7 @@
             "shouldTrigger": true
           },
           {
-            "prompt": "Which events in this month's issue are virtual or in Charlotte?",
+            "prompt": "Which events in the latest issue are online?",
             "expect": "Answers from the business profile, or says it is not covered and offers contact details.",
             "shouldTrigger": true
           },

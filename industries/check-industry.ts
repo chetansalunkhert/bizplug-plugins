@@ -1146,7 +1146,7 @@ const RULES: IndustryFileRules = {
       "name": "Newsletters & Publications",
       "group": "Community & public",
       "engine": "track",
-      "about": "the newsletter's issues and what each one covers, the events, jobs and news it features, how often it comes out, how to subscribe, and how to submit an event, a job or a story or to sponsor it. Which events in this month's issue are virtual or in Charlotte?"
+      "about": "the newsletter's issues and what each one covers, the events, jobs and news it features, how often it comes out, how to subscribe, and how to submit an event, a job or a story or to sponsor it. Which events in the latest issue are online?"
     },
     {
       "slug": "restaurant-reservations",

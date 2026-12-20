@@ -1,0 +1,54 @@
+{
+  "$schema": "../animation.schema.json",
+  "id": "count-up",
+  "name": "Count up",
+  "version": "1.0.0",
+  "author": {
+    "name": "BizPlug",
+    "url": "https://www.bizplug.ai"
+  },
+  "summary": "A number runs up to the figure you give it while a chart draws itself behind it.",
+  "suits": "Software, finance, chambers, clubs and non-profits with a true figure to show.",
+  "fits": [
+    "opening",
+    "banner"
+  ],
+  "alt": "{number} {unit}",
+  "width": 640,
+  "height": 240,
+  "seconds": 2.6,
+  "loop": false,
+  "still": 2.6,
+  "texts": {
+    "number": {
+      "label": "Your figure",
+      "value": "1,250",
+      "max": 9
+    },
+    "unit": {
+      "label": "What it counts",
+      "value": "members and growing",
+      "max": 30
+    }
+  },
+  "layers": [
+    {"shape": "rect", "x": 21, "y": 227.0, "w": 32, "h": 26, "fill": ["a1", "a2"], "radius": 5, "opacity": 0.22, "move": {"h": {"spring": [0, 26], "at": 0.0, "stiffness": 120, "damping": 13}, "y": {"spring": [240, 227.0], "at": 0.0, "stiffness": 120, "damping": 13}}},
+    {"shape": "rect", "x": 67, "y": 223.0, "w": 32, "h": 34, "fill": ["a1", "a2"], "radius": 5, "opacity": 0.22, "move": {"h": {"spring": [0, 34], "at": 0.06, "stiffness": 120, "damping": 13}, "y": {"spring": [240, 223.0], "at": 0.06, "stiffness": 120, "damping": 13}}},
+    {"shape": "rect", "x": 113, "y": 225.0, "w": 32, "h": 30, "fill": ["a1", "a2"], "radius": 5, "opacity": 0.22, "move": {"h": {"spring": [0, 30], "at": 0.12, "stiffness": 120, "damping": 13}, "y": {"spring": [240, 225.0], "at": 0.12, "stiffness": 120, "damping": 13}}},
+    {"shape": "rect", "x": 159, "y": 216.0, "w": 32, "h": 48, "fill": ["a1", "a2"], "radius": 5, "opacity": 0.22, "move": {"h": {"spring": [0, 48], "at": 0.18, "stiffness": 120, "damping": 13}, "y": {"spring": [240, 216.0], "at": 0.18, "stiffness": 120, "damping": 13}}},
+    {"shape": "rect", "x": 205, "y": 212.0, "w": 32, "h": 56, "fill": ["a1", "a2"], "radius": 5, "opacity": 0.22, "move": {"h": {"spring": [0, 56], "at": 0.24, "stiffness": 120, "damping": 13}, "y": {"spring": [240, 212.0], "at": 0.24, "stiffness": 120, "damping": 13}}},
+    {"shape": "rect", "x": 251, "y": 215.0, "w": 32, "h": 50, "fill": ["a1", "a2"], "radius": 5, "opacity": 0.22, "move": {"h": {"spring": [0, 50], "at": 0.3, "stiffness": 120, "damping": 13}, "y": {"spring": [240, 215.0], "at": 0.3, "stiffness": 120, "damping": 13}}},
+    {"shape": "rect", "x": 297, "y": 204.0, "w": 32, "h": 72, "fill": ["a1", "a2"], "radius": 5, "opacity": 0.22, "move": {"h": {"spring": [0, 72], "at": 0.36, "stiffness": 120, "damping": 13}, "y": {"spring": [240, 204.0], "at": 0.36, "stiffness": 120, "damping": 13}}},
+    {"shape": "rect", "x": 343, "y": 198.0, "w": 32, "h": 84, "fill": ["a1", "a2"], "radius": 5, "opacity": 0.22, "move": {"h": {"spring": [0, 84], "at": 0.42, "stiffness": 120, "damping": 13}, "y": {"spring": [240, 198.0], "at": 0.42, "stiffness": 120, "damping": 13}}},
+    {"shape": "rect", "x": 389, "y": 201.0, "w": 32, "h": 78, "fill": ["a1", "a2"], "radius": 5, "opacity": 0.22, "move": {"h": {"spring": [0, 78], "at": 0.48, "stiffness": 120, "damping": 13}, "y": {"spring": [240, 201.0], "at": 0.48, "stiffness": 120, "damping": 13}}},
+    {"shape": "rect", "x": 435, "y": 188.0, "w": 32, "h": 104, "fill": ["a1", "a2"], "radius": 5, "opacity": 0.22, "move": {"h": {"spring": [0, 104], "at": 0.54, "stiffness": 120, "damping": 13}, "y": {"spring": [240, 188.0], "at": 0.54, "stiffness": 120, "damping": 13}}},
+    {"shape": "rect", "x": 481, "y": 181.0, "w": 32, "h": 118, "fill": ["a1", "a2"], "radius": 5, "opacity": 0.22, "move": {"h": {"spring": [0, 118], "at": 0.6, "stiffness": 120, "damping": 13}, "y": {"spring": [240, 181.0], "at": 0.6, "stiffness": 120, "damping": 13}}},
+    {"shape": "rect", "x": 527, "y": 177.0, "w": 32, "h": 126, "fill": ["a1", "a2"], "radius": 5, "opacity": 0.22, "move": {"h": {"spring": [0, 126], "at": 0.66, "stiffness": 120, "damping": 13}, "y": {"spring": [240, 177.0], "at": 0.66, "stiffness": 120, "damping": 13}}},
+    {"shape": "rect", "x": 573, "y": 165.0, "w": 32, "h": 150, "fill": ["a1", "a2"], "radius": 5, "opacity": 0.22, "move": {"h": {"spring": [0, 150], "at": 0.72, "stiffness": 120, "damping": 13}, "y": {"spring": [240, 165.0], "at": 0.72, "stiffness": 120, "damping": 13}}},
+    {"shape": "rect", "x": 619, "y": 154.0, "w": 32, "h": 172, "fill": ["a1", "a2"], "radius": 5, "opacity": 0.22, "move": {"h": {"spring": [0, 172], "at": 0.78, "stiffness": 120, "damping": 13}, "y": {"spring": [240, 154.0], "at": 0.78, "stiffness": 120, "damping": 13}}},
+    {"shape": "path", "d": "M0 206C70 200 110 178 170 182C240 186 270 130 340 136C420 142 450 84 520 78C570 72 600 46 640 34", "fill": "none", "stroke": "a1", "width": 5, "move": {"draw": [[0, 0], [2, 1]]}},
+    {"shape": "circle", "x": 0, "y": 0, "r": 9, "fill": "a1", "follow": "M0 206C70 200 110 178 170 182C240 186 270 130 340 136C420 142 450 84 520 78C570 72 600 46 640 34", "move": {"along": [[0, 0], [2, 1]], "opacity": [[0, 1], [1.9, 1], [2, 0]]}},
+    {"shape": "text", "x": 36, "y": 74, "text": "{number}", "size": 72, "fill": "fg", "align": "left", "move": {"count": [[0, 0], [2, 1, "out"]]}},
+    {"shape": "text", "x": 38, "y": 128, "text": "{unit}", "size": 20, "fill": "muted", "align": "left", "bold": false, "move": {"opacity": [[0, 0], [0.6, 0], [1.1, 1]]}}
+  ]
+}

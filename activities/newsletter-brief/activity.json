@@ -1,0 +1,51 @@
+{
+  "$schema": "../activity.schema.json",
+  "id": "newsletter-brief",
+  "name": "Newsletter brief",
+  "summary": "The latest issues of a newsletter as photo stories, a pick for each kind of reader, and a reading list built by swiping. Only what the newsletter published.",
+  "author": { "name": "BizPlug", "url": "https://www.bizplug.ai" },
+  "needs": "0.162.0",
+  "uses": [],
+  "menu": { "title": "The brief", "description": "The latest issues as photo stories, with a pick for you.", "ask": "What did I miss in the newsletter?" },
+  "data": [
+    {
+      "file": "stories.csv",
+      "title": "Your stories",
+      "why": "The stories of your latest issues, newest issue first. Each opens with its picture, your summary and a link to read it.",
+      "maxRows": 40,
+      "columns": [
+        { "key": "issue", "label": "Issue", "type": "text", "required": true, "example": "16 Dec" },
+        { "key": "title", "label": "Headline", "type": "text", "required": true, "example": "Three startups to watch" },
+        { "key": "summary", "label": "Summary", "type": "longtext", "required": true, "example": "Who they are, what they make and who backs them." },
+        { "key": "why", "label": "Why it matters", "type": "text", "example": "Two of them are hiring this month." },
+        { "key": "topic", "label": "Topic", "type": "text", "example": "Startups" },
+        { "key": "readers", "label": "Who it suits (with | between)", "type": "text", "example": "Founder | Investor" },
+        { "key": "link", "label": "Link to the story", "type": "url", "example": "https://www.example.com/stories/three-startups" },
+        { "key": "picture", "label": "Picture", "type": "url", "example": "https://www.example.com/pictures/three-startups.jpg" }
+      ]
+    },
+    {
+      "file": "dates.csv",
+      "title": "Dates and links",
+      "why": "A deadline or an event your readers should not miss, counted down. A row without a date is a plain link, such as your sign-up page.",
+      "maxRows": 6,
+      "columns": [
+        { "key": "title", "label": "What", "type": "text", "required": true, "example": "Applications close" },
+        { "key": "text", "label": "One line about it", "type": "longtext", "example": "The last day to apply for the spring program." },
+        { "key": "date", "label": "Date (YYYY-MM-DD)", "type": "date", "example": "2027-01-31" },
+        { "key": "link", "label": "Link", "type": "url", "example": "https://www.example.com/apply" },
+        { "key": "button", "label": "Button", "type": "text", "example": "Apply" },
+        { "key": "picture", "label": "Picture", "type": "url", "example": "https://www.example.com/pictures/program.jpg" }
+      ]
+    }
+  ],
+  "tools": [
+    { "name": "get_stories", "title": "Stories", "does": "Return the newsletter's stories from its latest issues, in order, each with its issue, summary, why it matters, who it suits and its link.", "capability": "data", "op": "rows", "dataset": "stories", "reads": true },
+    { "name": "get_dates", "title": "Dates", "does": "Return the dates the newsletter wants its readers to know, such as a deadline, each with its link.", "capability": "data", "op": "rows", "dataset": "dates", "reads": true }
+  ],
+  "start": "brief",
+  "cover": "brief",
+  "screens": [
+    { "id": "brief", "kind": "custom", "load": "get_stories", "refresh": { "tool": "get_dates", "every": 3600000 } }
+  ]
+}

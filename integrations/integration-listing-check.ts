@@ -42,8 +42,14 @@ export const INTEGRATION_CONTRACTS: IntegrationListingRules["contracts"] = {
 
 /** The checkout methods of a contract that names none (stay/1, order/1). `instant` is only for contracts that list it. */
 const CHECKOUT = ["partner_link", "bizplug_checkout", "host_confirms"];
+/**
+ * stay/1's confirm names `stripe`, `checkout-com` or `dibsy` as the payment's provider. A listing that names one of these
+ * in `confirm_providers` accepts it too, so BizPlug opens that provider's checkout for a stay held through it (MSG-2120).
+ */
+export const CONFIRM_PROVIDERS = ["skipcash", "xendit"] as const;
+export type ConfirmProvider = (typeof CONFIRM_PROVIDERS)[number];
 const FIELD_TYPES = ["text", "url", "select", "secret"];
-const KEYS = ["schema", "id", "kind", "name", "summary", "partner", "contract", "systems", "spans", "capabilities", "base_url", "jwks_url", "checkout", "booking_hosts", "payment_hosts", "source_hosts", "connect", "pricing", "source", "license", "docs_url", "logo", "countries", "added"];
+const KEYS = ["schema", "id", "kind", "name", "summary", "partner", "contract", "systems", "spans", "capabilities", "base_url", "jwks_url", "checkout", "booking_hosts", "confirm_providers", "payment_hosts", "source_hosts", "connect", "pricing", "source", "license", "docs_url", "logo", "countries", "added"];
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const HOST = /^(?=.{1,253}$)(?:(?!-)[a-z0-9-]{1,63}(?<!-)\.)+[a-z]{2,63}$/;
 const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,63}$/i;
@@ -165,6 +171,12 @@ export function integrationListingProblems(l: Record<string, unknown>, rules: In
     const hosts = list("booking_hosts", l.booking_hosts, null, 1, 5);
     for (const h of hosts) if (!HOST.test(h)) bad("booking_hosts", `"${h}" is not a host name`);
   } else if (l.booking_hosts !== undefined) bad("booking_hosts", "is only for partner_link");
+  // stay/1's extra payment providers: only where BizPlug's checkout pays for the hold (MSG-2120).
+  if (l.confirm_providers !== undefined) {
+    if (l.contract !== "stay/1") bad("confirm_providers", "is only for stay/1");
+    else if (!checkout.includes("bizplug_checkout")) bad("confirm_providers", "is only for bizplug_checkout");
+    else list("confirm_providers", l.confirm_providers, [...CONFIRM_PROVIDERS], 1, CONFIRM_PROVIDERS.length);
+  }
   // The hosts a read-only source's own pages are on: BizPlug links a figure to no other.
   if (l.source_hosts !== undefined) {
     if (!contract?.readOnly) bad("source_hosts", "is only for a read-only contract");

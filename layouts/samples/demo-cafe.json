@@ -64,6 +64,7 @@
     "askMore": true,
     "askHint": true,
     "homeFocus": true,
+    "serviceTaps": true,
     "askMoreHint": true,
     "askedNotes": true,
     "askPanel": true,

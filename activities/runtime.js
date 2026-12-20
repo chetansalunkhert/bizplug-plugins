@@ -11,6 +11,13 @@
 //   data-act-clock="1765432100000"  a running clock: the runtime writes the minutes and seconds since that time
 //                                (a value kept with {now}) into the element, every second;
 //                                several with ";", an empty value clears it
+//   data-act-until="2027-01-31"  the days left until that day, written into the element ("12 days left", "Today");
+//                                a day that has passed says "Closed" (0.162.0)
+//   data-act-auto="7000"         on a button: the runtime presses it after that many milliseconds in view. It waits while
+//                                a [data-act-hold] element is pressed, and never runs with reduced motion; the element
+//                                with data-act-auto-bar fills up meanwhile (0.162.0)
+//   data-act-drag                a card to drag sideways: let go far enough, it presses the button on the screen with
+//                                data-act-swipe="left" or "right"; [data-act-drag-left] and -right show on the way (0.162.0)
 //   data-act-seek="<seconds>"    jump the clip that is playing to that time
 //   data-href="https://..."      open an address (with the host's permission)
 //   data-ask="<text>"            send the text to the chat as the customer's question
@@ -460,6 +467,8 @@
         em.appendChild(ef);
       }
       clocks();
+      wireAuto();
+      wireDrag();
       var gsc = screenOf(st.activity, st.screen);
       if (gsc && gsc.kind === "game") wireGame(gsc);
       if (opts.onDraw) opts.onDraw(st);
@@ -470,6 +479,71 @@
         var from = Number(c.getAttribute("data-act-clock"));
         if (from > 0) c.textContent = clock((Date.now() - from) / 1000);
       });
+      [].forEach.call(el.querySelectorAll("[data-act-until]"), function (c) {
+        var d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(c.getAttribute("data-act-until"));
+        if (!d) return;
+        var now = new Date();
+        var days = Math.round((Date.UTC(+d[1], d[2] - 1, +d[3]) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+        var says = days < 0 ? "Closed" : days === 0 ? "Today" : days === 1 ? "1 day left" : days + " days left";
+        if (c.textContent !== says) c.textContent = says;
+      });
+    }
+    // ---- 0.162.0: a button that presses itself, and a card to drag. Both only press a button that is on the screen. ----
+    var auto = null;
+    var calm = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+    function wireAuto() {
+      if (auto) clearInterval(auto);
+      auto = null;
+      var b = el.querySelector("[data-act-auto]");
+      if (!b || calm.matches) return;
+      var wait = Math.max(2000, Number(b.getAttribute("data-act-auto")) || 6000);
+      var bar = el.querySelector("[data-act-auto-bar]");
+      var hold = el.querySelector("[data-act-hold]");
+      var held = false, gone = 0, last = Date.now();
+      if (hold) {
+        hold.addEventListener("pointerdown", function () { held = true; });
+        ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) { hold.addEventListener(n, function () { held = false; }); });
+      }
+      var mine = (auto = setInterval(function () {
+        var now = Date.now(), step = now - last;
+        last = now;
+        if (auto !== mine || !el.isConnected || !b.isConnected) return clearInterval(mine);
+        if (held || document.hidden || st.busy) return;
+        // A card that was asleep (another tab, a locked phone) goes on from where it was.
+        gone += Math.min(step, 400);
+        if (bar) bar.style.width = Math.min(100, (gone / wait) * 100) + "%";
+        if (gone >= wait) { clearInterval(mine); b.click(); }
+      }, 100));
+    }
+    function wireDrag() {
+      var c = el.querySelector("[data-act-drag]");
+      if (!c) return;
+      var x = 0, dx = 0, on = false;
+      var tag = function (n, v) { var t = c.querySelector("[data-act-drag-" + n + "]"); if (t) t.style.opacity = Math.max(0, Math.min(1, v)); };
+      c.addEventListener("pointerdown", function (e) {
+        if (e.button) return;
+        on = true; x = e.clientX; dx = 0;
+        c.style.transition = "none";
+        if (c.setPointerCapture) try { c.setPointerCapture(e.pointerId); } catch { /* not captured */ }
+      });
+      c.addEventListener("pointermove", function (e) {
+        if (!on) return;
+        dx = e.clientX - x;
+        c.style.transform = "translateX(" + dx + "px) rotate(" + dx / 18 + "deg)";
+        tag("right", dx / 90); tag("left", -dx / 90);
+      });
+      var let_go = function (e) {
+        if (!on) return;
+        on = false;
+        c.style.transition = calm.matches ? "none" : "transform .22s ease-out, opacity .22s";
+        var b = e.type === "pointerup" && Math.abs(dx) > 80 ? el.querySelector('[data-act-swipe="' + (dx > 0 ? "right" : "left") + '"]') : null;
+        if (!b) { c.style.transform = ""; tag("right", 0); tag("left", 0); return; }
+        c.style.transform = "translateX(" + (dx > 0 ? 130 : -130) + "%) rotate(" + (dx > 0 ? 18 : -18) + "deg)";
+        c.style.opacity = "0";
+        setTimeout(function () { if (b.isConnected) b.click(); }, calm.matches ? 0 : 200);
+      };
+      c.addEventListener("pointerup", let_go);
+      c.addEventListener("pointercancel", let_go);
     }
     // ---- The microphone test (0.146.0). What it hears is kept in this variable only and never leaves the device. ----
     var open = null;

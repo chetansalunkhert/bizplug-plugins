@@ -1,0 +1,54 @@
+{
+  "$schema": "../animation.schema.json",
+  "id": "on-the-beat",
+  "name": "On the beat",
+  "version": "1.0.0",
+  "author": {
+    "name": "BizPlug",
+    "url": "https://www.bizplug.ai"
+  },
+  "summary": "Bars rise and fall like a sound system, with your words over them and a ring that pulses.",
+  "suits": "Gyms, dance and music studios, bars, clubs and festivals.",
+  "fits": [
+    "banner",
+    "waiting"
+  ],
+  "alt": "Sound bars moving to a beat: {headline}",
+  "width": 640,
+  "height": 240,
+  "seconds": 4,
+  "loop": true,
+  "still": 0.7,
+  "texts": {
+    "headline": {
+      "label": "Headline",
+      "value": "Doors open at nine",
+      "max": 20
+    }
+  },
+  "layers": [
+    {"shape": "circle", "x": 320, "y": 120, "r": 60, "fill": "none", "stroke": "a2", "width": 2, "repeat": {"count": 2, "every": 1, "wrap": true}, "move": {"r": [[0, 70], [2, 330, "out"], [4, 330]], "opacity": [[0, 0], [0.1, 0.5], [2, 0], [4, 0]]}},
+    {"shape": "rect", "x": 35, "y": 120, "w": 15, "radius": 7.5, "h": 20, "fill": ["a1", "a2"], "move": {"h": {"wave": [14, 74], "every": 1, "phase": 0.0}}},
+    {"shape": "rect", "x": 65, "y": 120, "w": 15, "radius": 7.5, "h": 20, "fill": ["a1", "a2"], "move": {"h": {"wave": [14, 136], "every": 2, "phase": 0.37}}},
+    {"shape": "rect", "x": 95, "y": 120, "w": 15, "radius": 7.5, "h": 20, "fill": ["a1", "a2"], "move": {"h": {"wave": [14, 118], "every": 2, "phase": 0.74}}},
+    {"shape": "rect", "x": 125, "y": 120, "w": 15, "radius": 7.5, "h": 20, "fill": ["a1", "a2"], "move": {"h": {"wave": [14, 99], "every": 1, "phase": 0.11}}},
+    {"shape": "rect", "x": 155, "y": 120, "w": 15, "radius": 7.5, "h": 20, "fill": ["a1", "a2"], "move": {"h": {"wave": [14, 76], "every": 2, "phase": 0.48}}},
+    {"shape": "rect", "x": 185, "y": 120, "w": 15, "radius": 7.5, "h": 20, "fill": ["a1", "a2"], "move": {"h": {"wave": [14, 53], "every": 2, "phase": 0.85}}},
+    {"shape": "rect", "x": 215, "y": 120, "w": 15, "radius": 7.5, "h": 20, "fill": ["a1", "a2"], "move": {"h": {"wave": [14, 110], "every": 1, "phase": 0.22}}},
+    {"shape": "rect", "x": 245, "y": 120, "w": 15, "radius": 7.5, "h": 20, "fill": ["a1", "a2"], "move": {"h": {"wave": [14, 120], "every": 2, "phase": 0.59}}},
+    {"shape": "rect", "x": 275, "y": 120, "w": 15, "radius": 7.5, "h": 20, "fill": ["a1", "a2"], "move": {"h": {"wave": [14, 109], "every": 2, "phase": 0.96}}},
+    {"shape": "rect", "x": 305, "y": 120, "w": 15, "radius": 7.5, "h": 20, "fill": ["a1", "a2"], "move": {"h": {"wave": [14, 113], "every": 1, "phase": 0.33}}},
+    {"shape": "rect", "x": 335, "y": 120, "w": 15, "radius": 7.5, "h": 20, "fill": ["a1", "a2"], "move": {"h": {"wave": [14, 51], "every": 2, "phase": 0.7}}},
+    {"shape": "rect", "x": 365, "y": 120, "w": 15, "radius": 7.5, "h": 20, "fill": ["a1", "a2"], "move": {"h": {"wave": [14, 76], "every": 2, "phase": 0.07}}},
+    {"shape": "rect", "x": 395, "y": 120, "w": 15, "radius": 7.5, "h": 20, "fill": ["a1", "a2"], "move": {"h": {"wave": [14, 109], "every": 1, "phase": 0.44}}},
+    {"shape": "rect", "x": 425, "y": 120, "w": 15, "radius": 7.5, "h": 20, "fill": ["a1", "a2"], "move": {"h": {"wave": [14, 109], "every": 2, "phase": 0.81}}},
+    {"shape": "rect", "x": 455, "y": 120, "w": 15, "radius": 7.5, "h": 20, "fill": ["a1", "a2"], "move": {"h": {"wave": [14, 139], "every": 2, "phase": 0.18}}},
+    {"shape": "rect", "x": 485, "y": 120, "w": 15, "radius": 7.5, "h": 20, "fill": ["a1", "a2"], "move": {"h": {"wave": [14, 74], "every": 1, "phase": 0.55}}},
+    {"shape": "rect", "x": 515, "y": 120, "w": 15, "radius": 7.5, "h": 20, "fill": ["a1", "a2"], "move": {"h": {"wave": [14, 42], "every": 2, "phase": 0.92}}},
+    {"shape": "rect", "x": 545, "y": 120, "w": 15, "radius": 7.5, "h": 20, "fill": ["a1", "a2"], "move": {"h": {"wave": [14, 85], "every": 2, "phase": 0.29}}},
+    {"shape": "rect", "x": 575, "y": 120, "w": 15, "radius": 7.5, "h": 20, "fill": ["a1", "a2"], "move": {"h": {"wave": [14, 99], "every": 1, "phase": 0.66}}},
+    {"shape": "rect", "x": 605, "y": 120, "w": 15, "radius": 7.5, "h": 20, "fill": ["a1", "a2"], "move": {"h": {"wave": [14, 150], "every": 2, "phase": 0.03}}},
+    {"shape": "rect", "x": 320, "y": 120, "w": 372, "h": 58, "fill": "bg", "radius": 29, "move": {"scale": {"wave": [1, 1.03], "every": 1, "phase": 0}}},
+    {"shape": "text", "x": 320, "y": 121, "text": "{headline}", "size": 30, "fill": "fg"}
+  ]
+}

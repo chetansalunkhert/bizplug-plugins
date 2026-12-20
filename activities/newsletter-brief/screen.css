@@ -1,0 +1,95 @@
+/* Newsletter brief. Only the card's colours: each kind of reader turns the accents (who1 to who6). */
+.act-newsletter-brief-in { --n1: var(--a1); --n2: var(--a2); display: grid; gap: 18px; min-width: 0; }
+.act-newsletter-brief-in > * { min-width: 0; }
+.act-newsletter-brief-who1 { --n1: var(--a2); --n2: var(--a1); }
+@supports (color: oklch(from red l c h)) {
+.act-newsletter-brief-who2 { --n1: oklch(from var(--a1) l c calc(h - 45)); --n2: var(--a2); }
+.act-newsletter-brief-who3 { --n1: oklch(from var(--a2) l c calc(h + 110)); --n2: var(--a1); }
+.act-newsletter-brief-who4 { --n1: oklch(from var(--a2) l c calc(h + 55)); --n2: var(--a1); }
+.act-newsletter-brief-who5 { --n1: oklch(from var(--a1) l c calc(h - 95)); --n2: var(--a2); }
+.act-newsletter-brief-who6 { --n1: oklch(from var(--a2) l c calc(h - 60)); --n2: var(--a1); }
+}
+.act-newsletter-brief-in .act-btn.primary { background: var(--n1); border-color: transparent; color: var(--ink); }
+.act-newsletter-brief-in button { font-family: inherit; }
+.act-newsletter-brief .act-newsletter-brief-in .act-btn { border-radius: 13px; font-size: 15px; font-weight: 650; letter-spacing: normal; text-transform: none; }
+.act-newsletter-brief-in button:focus-visible { outline: 3px solid var(--n1); outline-offset: 2px; }
+.act-newsletter-brief-in h3 { margin: 0; font-size: 22px; line-height: 1.15; text-wrap: balance; }
+.act-newsletter-brief-in .act-buttons { margin: 0; }
+.act-newsletter-brief-in .act-link { justify-self: start; }
+.act-newsletter-brief-text { margin: 0; font-size: 15px; line-height: 1.5; color: var(--muted); }
+.act-newsletter-brief-note { color: var(--muted); }
+.act-newsletter-brief-line { margin: 0 0 -10px; font-size: 13px; color: var(--muted); }
+.act-newsletter-brief-you { color: var(--fg); box-shadow: inset 0 -2px var(--n1); }
+.act-newsletter-brief-blank { display: block; background: linear-gradient(135deg, var(--n1), var(--n2)); opacity: .75; }
+.act-newsletter-brief-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.act-newsletter-brief-chip { min-height: 40px; padding: 0 15px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--fg); font-size: 14px; font-weight: 600; cursor: pointer; }
+.act-newsletter-brief-chip[aria-pressed="true"] { background: var(--n1); border-color: transparent; color: var(--ink); }
+.act-newsletter-brief-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--card); }
+.act-newsletter-brief-tabs button { flex: 1; min-height: 42px; border: 0; border-radius: 10px; background: none; color: var(--muted); font-size: 14px; font-weight: 600; cursor: pointer; }
+.act-newsletter-brief-tabs button[aria-selected="true"] { background: var(--n1); color: var(--ink); }
+.act-newsletter-brief-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.act-newsletter-brief-lead { position: relative; display: flex; align-items: flex-end; width: 100%; min-height: 300px; padding: 0; border: 0; border-radius: 22px; overflow: hidden; text-align: left; cursor: pointer; isolation: isolate; color: #fff; }
+.act-newsletter-brief-lead > span:last-child { position: relative; display: grid; gap: 7px; width: 100%; padding: 96px 20px 20px; background: linear-gradient(transparent, rgba(0, 0, 0, .86) 62%); }
+.act-newsletter-brief-lead small { font-size: 13px; }
+.act-newsletter-brief-lead .act-newsletter-brief-you { color: #fff; }
+.act-newsletter-brief-lead span > b { font-size: 27px; line-height: 1.1; text-wrap: balance; }
+.act-newsletter-brief-lead em { font-style: normal; font-size: 15px; line-height: 1.4; }
+.act-newsletter-brief-rings { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.act-newsletter-brief-ring { padding: 0; border: 0; background: none; color: var(--fg); text-align: center; font-size: 13px; cursor: pointer; }
+.act-newsletter-brief-ring > span { display: block; width: min(100%, 78px); aspect-ratio: 1; margin: 0 auto 7px; padding: 4px; border-radius: 50%; background: conic-gradient(var(--n1), var(--n2), var(--n1)); transition: transform .2s; }
+.act-newsletter-brief-ring:hover > span { transform: scale(1.05); }
+.act-newsletter-brief-ring > .act-newsletter-brief-seen { background: var(--line); }
+.act-newsletter-brief-round { display: block; width: 100%; height: 100%; border: 3px solid var(--bg); border-radius: 50%; object-fit: cover; object-position: 50% 30%; box-sizing: border-box; }
+.act-newsletter-brief-list { display: grid; gap: 10px; }
+.act-newsletter-brief-row { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 14px; align-items: center; width: 100%; padding: 10px; border: 0; border-radius: 16px; background: var(--card); color: var(--fg); text-align: left; cursor: pointer; transition: transform .2s; }
+.act-newsletter-brief-row:hover { transform: translateX(3px); }
+.act-newsletter-brief-thumb { width: 84px; height: 84px; border-radius: 11px; object-fit: cover; object-position: 50% 30%; }
+.act-newsletter-brief-row > span:last-child { display: grid; gap: 3px; min-width: 0; }
+.act-newsletter-brief-row small, .act-newsletter-brief-row em { font-size: 13px; line-height: 1.4; color: var(--muted); font-style: normal; }
+.act-newsletter-brief-row em { font-size: 14px; }
+.act-newsletter-brief-row span > b { font-size: 16px; line-height: 1.25; }
+.act-newsletter-brief-swipe { display: flex; align-items: center; gap: 22px; width: 100%; padding: 16px 18px; border: 0; border-radius: 18px; background: var(--n1); color: var(--ink); text-align: left; cursor: pointer; }
+.act-newsletter-brief-swipe b { display: block; font-size: 18px; line-height: 1.2; }
+.act-newsletter-brief-swipe small { display: block; margin-top: 4px; font-size: 14px; line-height: 1.35; }
+.act-newsletter-brief-fan { position: relative; flex: none; width: 54px; height: 62px; margin-left: 6px; }
+.act-newsletter-brief-mini { position: absolute; inset: 0; width: 100%; height: 100%; border: 2px solid var(--ink); border-radius: 10px; object-fit: cover; box-sizing: border-box; opacity: 1; }
+.act-newsletter-brief-mini:nth-child(1) { transform: rotate(-12deg) translateX(-7px); }
+.act-newsletter-brief-mini:nth-child(3) { transform: rotate(10deg) translateX(7px); transition: transform .25s; }
+.act-newsletter-brief-swipe:hover .act-newsletter-brief-mini:nth-child(3) { transform: rotate(17deg) translateX(12px); }
+.act-newsletter-brief-date { border-radius: 20px; overflow: hidden; background: var(--card); }
+.act-newsletter-brief-wide { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: 50% 35%; }
+.act-newsletter-brief-in > .act-newsletter-brief-wide { border-radius: 20px; }
+.act-newsletter-brief-date > div { display: grid; gap: 10px; padding: 18px; }
+.act-newsletter-brief-left { justify-self: start; padding: 5px 12px; border-radius: 999px; background: var(--n1); color: var(--ink); font-size: 14px; font-weight: 700; }
+.act-newsletter-brief-plain { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border-radius: 16px; background: var(--card); }
+.act-newsletter-brief-plain > div { flex: 1 1 220px; }
+.act-newsletter-brief-why { padding: 14px 16px; border-radius: 14px; background: var(--card); font-size: 15px; line-height: 1.5; }
+.act-newsletter-brief-why b { display: block; font-size: 13px; color: var(--muted); }
+.act-newsletter-brief-stage { position: relative; height: 430px; border-radius: 22px; overflow: hidden; background: #000; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.act-newsletter-brief-bars { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; gap: 4px; padding: 12px 14px 36px; background: linear-gradient(rgba(0, 0, 0, .6), transparent); pointer-events: none; }
+.act-newsletter-brief-bars i { flex: 1; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, .4); overflow: hidden; }
+.act-newsletter-brief-bars b { display: block; width: 0; height: 100%; background: #fff; }
+.act-newsletter-brief-full b { width: 100%; }
+.act-newsletter-brief-from { position: absolute; z-index: 2; left: 16px; right: 60px; margin-top: 26px; color: #fff; font-size: 14px; font-weight: 700; }
+.act-newsletter-brief-x { position: absolute; z-index: 4; right: 10px; margin-top: 22px; width: 42px; height: 42px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .55); color: #fff; font-size: 17px; cursor: pointer; }
+.act-newsletter-brief-zone { position: absolute; z-index: 3; inset: 0 0 0 32%; border: 0; background: none; cursor: pointer; }
+.act-newsletter-brief-zone.act-newsletter-brief-prev { inset: 0 68% 0 0; }
+.act-newsletter-brief-count { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; color: var(--muted); }
+.act-newsletter-brief-count b { font-size: 19px; color: var(--fg); }
+.act-newsletter-brief-pile { position: relative; height: 430px; width: min(100%, 360px); margin: 0 auto; }
+.act-newsletter-brief-card { position: absolute; inset: 0; border-radius: 24px; overflow: hidden; background: var(--card2); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; box-shadow: 0 10px 30px -14px rgba(0, 0, 0, .6); }
+.act-newsletter-brief-card .act-newsletter-brief-photo { pointer-events: none; }
+.act-newsletter-brief-card > div { position: absolute; inset: auto 0 0; display: grid; gap: 7px; padding: 84px 18px 20px; background: linear-gradient(transparent, rgba(0, 0, 0, .88) 55%); color: #fff; pointer-events: none; }
+.act-newsletter-brief-card .act-newsletter-brief-text { color: #fff; }
+.act-newsletter-brief-under { transform: translateY(12px) scale(.95); opacity: .55; }
+.act-newsletter-brief-tag { position: absolute; z-index: 2; margin-top: 20px; padding: 6px 14px; border-radius: 10px; font-size: 19px; font-weight: 800; background: #fff; color: #111; opacity: 0; }
+.act-newsletter-brief-yes { left: 18px; transform: rotate(-8deg); background: var(--n1); color: var(--ink); }
+.act-newsletter-brief-no { right: 18px; transform: rotate(8deg); }
+.act-newsletter-brief-mid { justify-content: center; }
+.act-newsletter-brief[data-act-fresh] .act-newsletter-brief-in > * { animation: act-newsletter-brief-in .45s ease-out backwards; }
+.act-newsletter-brief[data-act-fresh] .act-newsletter-brief-in > *:nth-child(n + 3) { animation-delay: .08s; }
+@keyframes act-newsletter-brief-in { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) {
+.act-newsletter-brief[data-act-fresh] .act-newsletter-brief-in > * { animation: none; }
+.act-newsletter-brief-row, .act-newsletter-brief-ring > span, .act-newsletter-brief-mini { transition: none; }
+}

@@ -833,7 +833,11 @@ function receive(sc) {
   }
   if (!state.plugin) return;
   flushCrashes();
-  if (sc.view === "menu" || !sc.view) { if (state.view === "loading") state.view = "menu"; }
+  if (sc.view === "menu" || !sc.view) {
+    if (state.view === "loading") state.view = "menu";
+    // 0.162.0: the card opens on the business's own activity (plugin-mcp.ts homeActivity) until the customer went to the menu.
+    if (sc.home && state.view === "menu" && !state.homeLeft && inCard()) { state.data.activity = Object.assign({}, sc.home, { key: sc.home.id + ":" + Date.now() }); state.view = "activity"; state.hist = []; }
+  }
   else {
     state.data[sc.view] = sc[sc.view];
     if (sc.view === "availability" && sc.availability) { state.f.start = sc.availability.start || state.f.start; state.f.end = sc.availability.end || ""; state.f.guests = String(sc.availability.guests || ""); if (sc.availability.stay) guestsFrom(sc.availability.stay.query); }
@@ -1193,7 +1197,7 @@ function track() {
 function goBack() {
   const h = state.hist.pop();
   state.going = true;
-  if (h) { state.view = h.v; state.open = h.open; state.sel = h.sel; } else state.view = "menu";
+  if (h) { state.view = h.v; state.open = h.open; state.sel = h.sel; } else { state.view = "menu"; state.homeLeft = true; }
   state.error = ""; render();
 }
 // The industry-wide plugin serves every business of its industry: here the customer chooses one, and the
@@ -1544,7 +1548,7 @@ function iconWall() {
   if (!w) return "";
   const list = w.from === "menu"
     ? state.options.map((o, i) => (o.hidden ? null : { name: o.title, act: 'data-open="' + i + '"', face: '<div class="mwp">' + icon(o.icon || o.kind) + "</div>" })).filter(Boolean)
-    : (w.items || []).map((x, i) => ({ name: x.name, act: x.url ? 'data-href="' + esc(x.url) + '"' : "", face: '<div class="mwp' + (x.pic ? " img" : "") + '" data-init="' + esc(x.name.charAt(0).toUpperCase()) + '">' + (x.pic ? '<img alt="" loading="lazy" src="' + esc(w.src + i) + '" data-mwi>' : esc(x.name.charAt(0).toUpperCase())) + "</div>" }));
+    : (w.items || []).map((x, i) => ({ name: x.name, act: w.list ? 'data-mwe="' + i + '"' : x.url ? 'data-href="' + esc(x.url) + '"' : "", face: '<div class="mwp' + (x.pic ? " img" : "") + '" data-init="' + esc(x.name.charAt(0).toUpperCase()) + '">' + (x.pic ? '<img alt="" loading="lazy" src="' + esc(w.src + i) + '" data-mwi>' : esc(x.name.charAt(0).toUpperCase())) + "</div>" }));
   if (!list.length) return "";
   const one = (x, dup) => (x.act ? "<button " + x.act + (dup ? ' tabindex="-1"' : "") : "<div") + ' class="mwi">' + x.face + "<span>" + esc(x.name) + "</span>" + (x.act ? "</button>" : "</div>");
   // The row is drawn twice, so it comes round without a gap; a short list is repeated first, so one row is wider than
@@ -2066,7 +2070,7 @@ function infoView() {
   const q = opt("question");
   const about = (d.sample ? '<div class="note" style="margin-top:6px">Sample data, not a real business.</div>' : "") + (d.summary ? '<p class="about">' + esc(d.summary) + "</p>" : "") +
     (facts ? '<table class="tbl">' + facts + "</table>" : "") +
-    (services.length ? '<div class="qlabel" style="margin-top:12px">Services</div><div class="qs">' + services.map((x) => '<span class="tag">' + esc(x) + "</span>").join("") + "</div>" : "");
+    (services.length ? '<div class="qlabel" style="margin-top:12px">Services</div><div class="qs">' + services.map((x, i) => (p().serviceTaps ? '<button class="q" data-sask="' + i + '">' + esc(x) + "</button>" : '<span class="tag">' + esc(x) + "</span>")).join("") + "</div>" : "");
   const list = !faqs.length ? "" : '<div class="qlabel" style="margin-top:14px">Questions and answers</div>' +
     (faqs.length > 4 ? '<div class="find"><input type="search" data-f="filter" data-filter data-enter="none" value="' + esc(state.f.filter || "") + '" placeholder="Filter the questions"></div>' : "") +
     '<div class="list" style="margin-top:8px">' + faqs.map((f, i) =>
@@ -4319,6 +4323,8 @@ function render() {
   const lookup = opt("lookup"), request = opt("request"), status = opt("status");
   const guard = (fn) => { try { fn(); } catch (e) { state.error = (e && e.message) || "Check the form."; render(); } };
   on("[data-deck]", openDeck);
+  // 0.159.0 (listIcons): an icon of a published list opens its entry, read with the list's own tool by its place in the list.
+  on("[data-mwe]", (b) => { const w = p().icons, i = Number(b.dataset.mwe), x = w && w.list && (w.items || [])[i]; if (x) run(w.list.tool, { id: w.list.key + "-" + (i + 1) }, "Tell me about " + x.name + "."); });
   app.querySelectorAll("img[data-mwi]").forEach((img) => img.addEventListener("error", () => { const f = img.parentElement; f.classList.remove("img"); f.textContent = f.dataset.init; }, { once: true }));
   on("[data-open]", (b) => { const o = state.options[Number(b.dataset.open)]; if (o) tap("menu", o.title); openOption(Number(b.dataset.open)); });
   // 0.92.0: a form offered on a request screen opens the form screen the menu option opens.
@@ -4384,7 +4390,7 @@ function render() {
   });
   on("[data-lang]", (b) => { if (b.dataset.lang !== curLang()) setLang(b.dataset.lang); });
   on('[data-act="fullscreen"]', () => { const full = curMode() === "fullscreen"; displayMode(full ? "inline" : "fullscreen"); state.full = !full; setTimeout(render, 250); });
-  on("[data-view]", (b) => { state.view = b.dataset.view; state.error = ""; render(); });
+  on("[data-view]", (b) => { if (b.dataset.view === "menu") state.homeLeft = true; state.view = b.dataset.view; state.error = ""; render(); });
   // 0.48.0: the rental concierge's screens.
   // 0.93.0 (menuAsk): the menu's search narrows the tiles as the customer types; Ask hands the words to the
   // assistant, which finds or fills the right thing (askOwn; customFormsFirst routes it to a form when one fits).
@@ -4639,6 +4645,8 @@ function render() {
       x.setAttribute("aria-expanded", String(open));
     });
   });
+  // 0.161.0 (serviceTaps): a service on the About screen asks about itself in the chat, in the card's language.
+  on("[data-sask]", (b) => { const d = state.data.info || {}, x = (d.services || [])[Number(b.dataset.sask)]; if (!x) return; const q = fill("Tell me more about this at {business}: {service}", { business: d.name || p().businessName || p().title || "", service: x }); logAsk(q); ask(q); });
   on('[data-act="askq"]', () => guard(() => { need(v("question"), "Type your question."); logAsk(v("question")); ask(v("question")); }));
   on('[data-act="askit"]', (b) => guard(() => { need(v("aq"), "Type your question."); const q = "About " + b.dataset.about + ": " + v("aq"); state.f.aq = ""; logAsk(q); askOwn(q, b); }));
   on('[data-act="notrail"]', () => { state.noTrail = true; save(); render(); });

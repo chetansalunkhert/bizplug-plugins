@@ -1,6 +1,6 @@
 # BizPlug HR & Internal Comms
 
-Version 0.157.0. Book a platform demo for hr & internal comms businesses.
+Version 0.162.0. Book a platform demo for hr & internal comms businesses.
 
 - Main function: Book a platform demo
 - MCP server URL: `https://mcp.bizplug.ai/plugin/hr-comms` (streamable HTTP, no sign-in)
@@ -33,6 +33,11 @@ Version 0.157.0. Book a platform demo for hr & internal comms businesses.
 
 ## Changes
 
+- **0.162.0** (20 December 2026): Newsletter brief: your latest issues as photo stories, with a pick for each kind of reader, a reading list built by swiping and your next deadline counted down.
+- **0.161.0** (20 December 2026): A tap on one of your services, where your card tells about your business, asks about that service in the chat.
+- **0.160.0** (20 December 2026): Vacation rentals: the first calendar shows no prices whenever you have more than one home, even when only one of them suits the guest's party.
+- **0.159.0** (19 December 2026): Your scrolling icons can be one of your own lists, such as your startups: every entry you published, in order, with its picture, and a tap opens it in the card.
+- **0.158.0** (19 December 2026): Real estate outside the United States and Canada: viewings and agents in place of showings and Realtors, and questions that ask for local sources.
 - **0.157.0** (18 December 2026): Vacation rentals: with several homes, the first calendar shows which nights are free and no prices. Each home's own calendar keeps its prices.
 - **0.156.0** (18 December 2026): All property listings shows each home as a clear listing: a strip of key facts, a short lead with Read more, and a What this place offers list.
 - **0.155.0** (17 December 2026): Plan my stay places every pick a guest saved before it fills the rest of the plan, and marks it as saved.
@@ -187,7 +192,7 @@ Version 0.157.0. Book a platform demo for hr & internal comms businesses.
 - **0.2.0** (16 November 2026): A menu card in ChatGPT, with a button and a short form for each thing a customer can do.
 - **0.1.0** (15 November 2026): The plugin's tools for the industry, answers from the business's own information, and a text menu of what it can do.
 
-A business's own plugin stays on the version it was published with until the business upgrades it.
+A business's plugin in production stays on the version it was published with until the business upgrades it. Each publish to test runs the latest version.
 
 ## Files
 

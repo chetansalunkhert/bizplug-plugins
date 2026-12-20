@@ -1266,8 +1266,11 @@
             "enum": [
               "stripe",
               "checkout-com",
-              "dibsy"
-            ]
+              "dibsy",
+              "skipcash",
+              "xendit"
+            ],
+            "description": "skipcash and xendit are sent only to an adapter whose listing names them in confirm_providers (stay contract \u00a77.2)"
           },
           "reference": {
             "type": "string",

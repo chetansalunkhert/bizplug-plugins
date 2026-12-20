@@ -1,0 +1,355 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "BizPlug animation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "version",
+    "author",
+    "summary",
+    "suits",
+    "fits",
+    "alt",
+    "width",
+    "height",
+    "seconds",
+    "loop",
+    "still",
+    "layers"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,30}$"
+    },
+    "name": {
+      "type": "string",
+      "maxLength": 30
+    },
+    "version": {
+      "type": "string"
+    },
+    "author": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "github": {
+          "type": "string"
+        }
+      }
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "suits": {
+      "type": "string",
+      "maxLength": 160
+    },
+    "fits": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "opening",
+          "banner",
+          "waiting",
+          "success",
+          "empty"
+        ]
+      }
+    },
+    "alt": {
+      "type": "string",
+      "maxLength": 160
+    },
+    "width": {
+      "type": "number",
+      "minimum": 120,
+      "maximum": 800
+    },
+    "height": {
+      "type": "number",
+      "minimum": 40,
+      "maximum": 600
+    },
+    "seconds": {
+      "type": "number",
+      "minimum": 0.3,
+      "maximum": 12
+    },
+    "loop": {
+      "type": "boolean"
+    },
+    "still": {
+      "type": "number"
+    },
+    "texts": {
+      "type": "object",
+      "maxProperties": 3,
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "label",
+          "value",
+          "max"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "max": {
+            "type": "integer",
+            "maximum": 80
+          }
+        }
+      }
+    },
+    "layers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/layer"
+      }
+    }
+  },
+  "definitions": {
+    "track": {
+      "description": "How it moves: moments, a spring or a wave",
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "description": "[seconds, value, easing]",
+            "minItems": 2,
+            "maxItems": 3
+          },
+          "minItems": 2,
+          "maxItems": 24
+        },
+        {
+          "type": "object",
+          "required": [
+            "spring"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "spring": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "at": {
+              "type": "number"
+            },
+            "stiffness": {
+              "type": "number",
+              "minimum": 20,
+              "maximum": 600
+            },
+            "damping": {
+              "type": "number",
+              "minimum": 3,
+              "maximum": 60
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "wave",
+            "every"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "wave": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "every": {
+              "type": "number",
+              "minimum": 0.4
+            },
+            "phase": {
+              "type": "number"
+            }
+          }
+        }
+      ]
+    },
+    "layer": {
+      "type": "object",
+      "required": [
+        "shape"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "shape": {
+          "enum": [
+            "rect",
+            "circle",
+            "path",
+            "text",
+            "group"
+          ]
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "w": {
+          "type": "number"
+        },
+        "h": {
+          "type": "number"
+        },
+        "r": {
+          "type": "number"
+        },
+        "radius": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "size": {
+          "type": "number"
+        },
+        "scale": {
+          "type": "number"
+        },
+        "scaleX": {
+          "type": "number"
+        },
+        "scaleY": {
+          "type": "number"
+        },
+        "rotate": {
+          "type": "number"
+        },
+        "opacity": {
+          "type": "number"
+        },
+        "draw": {
+          "type": "number"
+        },
+        "along": {
+          "type": "number"
+        },
+        "fill": {
+          "description": "A card colour (a1, a2, fg, muted, bg, ink, card, card2, line), #rrggbb, none, or two colours for a gradient"
+        },
+        "stroke": {
+          "type": "string"
+        },
+        "d": {
+          "type": "string",
+          "pattern": "^M[MLCQZ0-9 ,.\\-]*$"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "align": {
+          "enum": [
+            "left",
+            "middle",
+            "right"
+          ]
+        },
+        "bold": {
+          "type": "boolean"
+        },
+        "follow": {
+          "type": "string",
+          "description": "A path to travel along; move.along goes from 0 to 1"
+        },
+        "turn": {
+          "type": "boolean",
+          "description": "Turn with the path it follows"
+        },
+        "note": {
+          "type": "string",
+          "description": "A note for whoever reads the file"
+        },
+        "move": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/track"
+          }
+        },
+        "repeat": {
+          "type": "object",
+          "required": [
+            "count"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "count": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 80
+            },
+            "every": {
+              "type": "number",
+              "description": "Seconds each copy starts after the one before"
+            },
+            "dx": {
+              "type": "number"
+            },
+            "dy": {
+              "type": "number"
+            },
+            "seed": {
+              "type": "number"
+            },
+            "wrap": {
+              "type": "boolean",
+              "description": "Each copy starts over on its own, so a loop has no seam"
+            },
+            "spread": {
+              "type": "object",
+              "description": "A different value for each copy, from [least, most]"
+            },
+            "colors": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/layer"
+          }
+        }
+      }
+    }
+  }
+}

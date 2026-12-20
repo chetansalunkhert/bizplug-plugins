@@ -1,0 +1,32 @@
+{
+  "$schema": "../animation.schema.json",
+  "id": "your-animation",
+  "name": "Your animation",
+  "version": "1.0.0",
+  "author": {
+    "name": "Your name"
+  },
+  "summary": "What people see, in one or two sentences.",
+  "suits": "The businesses it is for.",
+  "fits": [
+    "banner"
+  ],
+  "alt": "What it shows, for people who cannot see it: {headline}",
+  "width": 640,
+  "height": 240,
+  "seconds": 4,
+  "loop": true,
+  "still": 1,
+  "texts": {
+    "headline": {
+      "label": "Headline",
+      "value": "Hello",
+      "max": 24
+    }
+  },
+  "layers": [
+    {"shape": "circle", "x": 320, "y": 86, "r": 40, "fill": ["a1", "a2"], "move": {"y": {"wave": [92, 76], "every": 2, "phase": 0}}},
+    {"shape": "circle", "x": 320, "y": 150, "r": 1, "fill": "line", "scaleX": 40, "scaleY": 5, "move": {"scaleX": {"wave": [40, 30], "every": 2, "phase": 0}}},
+    {"shape": "text", "x": 320, "y": 198, "text": "{headline}", "size": 28, "fill": "fg"}
+  ]
+}

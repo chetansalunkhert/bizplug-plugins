@@ -1,0 +1,98 @@
+{
+  "business": {
+    "name": "Northline Weekly",
+    "subtitle": "A made-up newsletter"
+  },
+  "data": {
+    "stories": [
+      {
+        "issue": "16 Dec",
+        "title": "Three startups to watch",
+        "summary": "A battery recycler, a clinic booking app and a maker of farm sensors all opened offices in Northline this month.",
+        "why": "Two of them are hiring.",
+        "topic": "Startups",
+        "readers": "Founder | Investor",
+        "link": "https://www.example.com/stories/1",
+        "picture": "media/picture-1.jpg"
+      },
+      {
+        "issue": "16 Dec",
+        "title": "The winter pitch night, in pictures",
+        "summary": "Nine teams pitched to a full room at the harbour hall. The audience prize went to a team of students.",
+        "why": "Teams can apply for the spring round now.",
+        "topic": "Events",
+        "readers": "Founder | Student",
+        "link": "https://www.example.com/stories/2",
+        "picture": "media/picture-2.jpg"
+      },
+      {
+        "issue": "16 Dec",
+        "title": "How a clinic cut its waiting list",
+        "summary": "A small clinic moved its bookings online and calls patients back the same day.",
+        "why": "",
+        "topic": "Health",
+        "readers": "Company partner",
+        "link": "https://www.example.com/stories/3",
+        "picture": "media/picture-3.jpg"
+      },
+      {
+        "issue": "9 Dec",
+        "title": "A new fund for first rounds",
+        "summary": "The Northline Seed Fund opens in January for companies raising their first round.",
+        "why": "A first local source of money for young companies.",
+        "topic": "Funding",
+        "readers": "Founder | Investor",
+        "link": "https://www.example.com/stories/4",
+        "picture": "media/picture-4.jpg"
+      },
+      {
+        "issue": "9 Dec",
+        "title": "Paid internships for spring",
+        "summary": "Twelve companies offer paid places from March to June.",
+        "why": "Applications take ten minutes.",
+        "topic": "Jobs",
+        "readers": "Student | Company partner",
+        "link": "https://www.example.com/stories/5",
+        "picture": "media/picture-5.jpg"
+      },
+      {
+        "issue": "9 Dec",
+        "title": "Inside the sensor workshop",
+        "summary": "How a three-person team builds weather-proof sensors for farms, by hand.",
+        "why": "",
+        "topic": "Making",
+        "readers": "Company partner",
+        "link": "https://www.example.com/stories/6",
+        "picture": "media/picture-1.jpg"
+      }
+    ],
+    "dates": [
+      {
+        "title": "Spring program: applications close",
+        "text": "The last day to apply for ten weeks of mentoring.",
+        "date": "2027-01-31",
+        "link": "https://www.example.com/apply",
+        "button": "Apply",
+        "picture": "media/picture-2.jpg"
+      },
+      {
+        "title": "Get the newsletter",
+        "text": "Every Wednesday, by email.",
+        "date": "",
+        "link": "https://www.example.com/subscribe",
+        "button": "Subscribe",
+        "picture": ""
+      }
+    ]
+  },
+  "walk": [
+    [
+      "get_stories",
+      {}
+    ],
+    [
+      "get_dates",
+      {}
+    ]
+  ]
+}

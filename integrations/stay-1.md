@@ -245,6 +245,10 @@ cannot tell a guest's second attempt from a second booking. Answers:
   "currency": "EUR" } }` once BizPlug's checkout succeeded. Answer `{ "state": "confirmed", "reservation_id": "..." }`.
   It must be idempotent: BizPlug calls it again (when the payment is looked at) until it answers `confirmed`, and the
   same call twice confirms once. `amount` is in the currency's minor unit (§1.1).
+- `provider` is `stripe`, `checkout-com` or `dibsy` (withdrawn, but still confirmed for orders paid before). It is also
+  `skipcash` or `xendit`, but only for an adapter whose listing names that provider in `confirm_providers`
+  (MSG-2120): BizPlug opens no SkipCash or Xendit checkout for a stay held through any other adapter, so an adapter that
+  does not name them never receives them.
 - `DELETE /v1/book/{id}` releases a hold whose payment failed or expired. Answer `{ "state": "released" }`.
 - For a `requested` stay BizPlug calls neither `confirm` nor `DELETE`: the host answers it in their own system. The
   contract does not say what an adapter answers if one arrives.

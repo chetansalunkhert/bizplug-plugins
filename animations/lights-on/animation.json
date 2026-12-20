@@ -1,0 +1,58 @@
+{
+  "$schema": "../animation.schema.json",
+  "id": "lights-on",
+  "name": "Lights on",
+  "version": "1.0.0",
+  "author": {
+    "name": "BizPlug",
+    "url": "https://www.bizplug.ai"
+  },
+  "summary": "Evening falls over a hotel: the moon rises, the stars come out and the windows light up floor by floor.",
+  "suits": "Hotels, resorts, vacation rentals and event venues.",
+  "fits": [
+    "banner"
+  ],
+  "alt": "A hotel in the evening with its windows lit: {headline}",
+  "width": 640,
+  "height": 240,
+  "seconds": 8,
+  "loop": true,
+  "still": 4.5,
+  "texts": {
+    "headline": {
+      "label": "Headline",
+      "value": "We left a light on",
+      "max": 20
+    },
+    "sign": {
+      "label": "Sign on the roof",
+      "value": "HOTEL",
+      "max": 8
+    }
+  },
+  "layers": [
+    {"shape": "circle", "x": 0, "y": 0, "r": 1.8, "fill": "fg", "repeat": {"count": 34, "seed": 31, "spread": {"x": [10, 630], "y": [8, 120], "scale": [0.5, 1.3]}}, "move": {"opacity": [[0, 0], [1, 0], [2, 0.9], [7, 0.9], [8, 0]]}},
+    {"shape": "path", "d": "M8 -26C-12 -28 -28 -14 -28 4C-28 22 -14 34 4 34C16 34 26 28 31 18C14 24 -2 14 -4 -2C-5 -12 0 -21 8 -26Z", "x": 520, "y": 70, "fill": "#ffe9a8", "move": {"y": [[0, 160], [2.2, 70, "out"], [6.6, 70], [8, 160, "in"]], "opacity": [[0, 0], [0.8, 1], [7, 1], [7.8, 0], [8, 0]]}},
+    {"shape": "path", "d": "M0 214C90 178 170 196 260 186C380 172 470 196 640 176L640 240L0 240Z", "fill": "a2", "opacity": 0.25},
+    {"shape": "rect", "x": 80, "y": 154.0, "w": 88, "h": 120, "fill": "bg", "radius": 6},
+    {"shape": "rect", "x": 80, "y": 154.0, "w": 88, "h": 120, "fill": "card2", "radius": 6, "stroke": "line", "width": 2},
+    {"shape": "rect", "x": 54.1, "y": 118, "w": 15.7, "h": 14, "fill": "#ffcf5a", "radius": 2, "repeat": {"count": 3, "dy": 26, "every": 0.22, "seed": 0}, "move": {"opacity": [[0, 0.1], [0.8, 0.1], [1.05, 0.95], [5.6, 0.95], [6.1, 0.1]]}},
+    {"shape": "rect", "x": 80.0, "y": 118, "w": 15.7, "h": 14, "fill": "#ffcf5a", "radius": 2, "repeat": {"count": 3, "dy": 26, "every": 0.22, "seed": 1}, "move": {"opacity": [[0, 0.1], [1.43, 0.1], [1.68, 0.95], [5.699999999999999, 0.95], [6.199999999999999, 0.1]]}},
+    {"shape": "rect", "x": 105.9, "y": 118, "w": 15.7, "h": 14, "fill": "#ffcf5a", "radius": 2, "repeat": {"count": 3, "dy": 26, "every": 0.22, "seed": 2}, "move": {"opacity": [[0, 0.1], [1.36, 0.1], [1.61, 0.95], [5.8, 0.95], [6.3, 0.1]]}},
+    {"shape": "rect", "x": 194, "y": 132.0, "w": 120, "h": 164, "fill": "bg", "radius": 6},
+    {"shape": "rect", "x": 194, "y": 132.0, "w": 120, "h": 164, "fill": "card2", "radius": 6, "stroke": "line", "width": 2},
+    {"shape": "rect", "x": 158.7, "y": 74, "w": 21.4, "h": 14, "fill": "#ffcf5a", "radius": 2, "repeat": {"count": 5, "dy": 26, "every": 0.22, "seed": 3}, "move": {"opacity": [[0, 0.1], [1.17, 0.1], [1.42, 0.95], [5.6, 0.95], [6.1, 0.1]]}},
+    {"shape": "rect", "x": 194.0, "y": 74, "w": 21.4, "h": 14, "fill": "#ffcf5a", "radius": 2, "repeat": {"count": 5, "dy": 26, "every": 0.22, "seed": 4}, "move": {"opacity": [[0, 0.1], [0.86, 0.1], [1.11, 0.95], [5.699999999999999, 0.95], [6.199999999999999, 0.1]]}},
+    {"shape": "rect", "x": 229.3, "y": 74, "w": 21.4, "h": 14, "fill": "#ffcf5a", "radius": 2, "repeat": {"count": 5, "dy": 26, "every": 0.22, "seed": 5}, "move": {"opacity": [[0, 0.1], [1.55, 0.1], [1.8, 0.95], [5.8, 0.95], [6.3, 0.1]]}},
+    {"shape": "rect", "x": 306, "y": 148.0, "w": 94, "h": 132, "fill": "bg", "radius": 6},
+    {"shape": "rect", "x": 306, "y": 148.0, "w": 94, "h": 132, "fill": "card2", "radius": 6, "stroke": "line", "width": 2},
+    {"shape": "rect", "x": 278.4, "y": 106, "w": 16.8, "h": 14, "fill": "#ffcf5a", "radius": 2, "repeat": {"count": 4, "dy": 26, "every": 0.22, "seed": 6}, "move": {"opacity": [[0, 0.1], [1.57, 0.1], [1.82, 0.95], [5.6, 0.95], [6.1, 0.1]]}},
+    {"shape": "rect", "x": 306.0, "y": 106, "w": 16.8, "h": 14, "fill": "#ffcf5a", "radius": 2, "repeat": {"count": 4, "dy": 26, "every": 0.22, "seed": 7}, "move": {"opacity": [[0, 0.1], [1.21, 0.1], [1.46, 0.95], [5.699999999999999, 0.95], [6.199999999999999, 0.1]]}},
+    {"shape": "rect", "x": 333.6, "y": 106, "w": 16.8, "h": 14, "fill": "#ffcf5a", "radius": 2, "repeat": {"count": 4, "dy": 26, "every": 0.22, "seed": 8}, "move": {"opacity": [[0, 0.1], [1.21, 0.1], [1.46, 0.95], [5.8, 0.95], [6.3, 0.1]]}},
+    {"shape": "rect", "x": 194, "y": 200, "w": 24, "h": 28, "fill": "a1", "radius": 3},
+    {"shape": "rect", "x": 194, "y": 40, "w": 96, "h": 24, "fill": ["a1", "a2"], "radius": 5, "move": {"opacity": [[0, 0.35], [2.4, 0.35], [2.5, 1], [6.4, 1], [6.9, 0.35]]}},
+    {"shape": "text", "x": 194, "y": 41, "text": "{sign}", "size": 17, "fill": "ink"},
+    {"shape": "rect", "x": 320, "y": 227, "w": 640, "h": 26, "fill": "card"},
+    {"shape": "text", "x": 628, "y": 150, "text": "{headline}", "size": 24, "fill": "fg", "align": "right", "move": {"opacity": [[0, 0], [2.6, 0], [3.2, 1], [6.4, 1], [7, 0]], "x": [[0, 644], [2.6, 644], [3.2, 620, "out"], [7, 620], [8, 644]]}}
+  ]
+}

@@ -1,0 +1,36 @@
+name: Check animations
+
+on:
+  pull_request:
+    paths: ["community/animations/**", "animations/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check every animation the pull request adds or changes
+        run: |
+          base="origin/${{ github.base_ref }}"
+          changed=$(git diff --name-only --diff-filter=AM "$base...HEAD")
+          # A change to the kit itself is checked against every animation.
+          if echo "$changed" | grep -qE '^animations/[^/]+\.(ts|js|json)$'; then
+            dirs=$(ls -d animations/*/ community/animations/*/ 2>/dev/null)
+          else
+            dirs=$(echo "$changed" | grep -E '^(community/)?animations/[^/]+/' | sed -E 's#^((community/)?animations/[^/]+)/.*#\1#' | sort -u)
+          fi
+          fail=0
+          while IFS= read -r d; do
+            d=${d%/}
+            [ -d "$d" ] || continue
+            echo "Animation $d"; npx --yes tsx animations/check-animation.ts "$d" || fail=1
+          done <<< "$dirs"
+          exit $fail

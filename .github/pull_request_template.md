@@ -29,6 +29,13 @@
 - [ ] The sample data is made up, and the activity asks for no password, card, bank or ID number
 - [ ] The activity is my own work, and BizPlug may offer it to every business, credited to me
 
+## Animation: `community/animations/<id>/`
+
+- [ ] Only `community/animations/<id>/` is added: `animation.json`, `preview.png` and `preview.gif` ([ANIMATIONS.md](https://github.com/msg2ai/bizplug-plugins/blob/main/ANIMATIONS.md))
+- [ ] `npx tsx animations/check-animation.ts community/animations/<id>` passes (output below)
+- [ ] I watched it in dark and light mode, in two themes and with motion turned off, with `npx tsx animations/play.ts community/animations/<id>`
+- [ ] The animation is my own work, and BizPlug may offer it to every business, credited to me
+
 ## New industry: `community/industries/<slug>.json`
 
 - [ ] Only `community/industries/<slug>.json` is added, and the file name matches its `slug`

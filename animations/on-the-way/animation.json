@@ -1,0 +1,72 @@
+{
+  "$schema": "../animation.schema.json",
+  "id": "on-the-way",
+  "name": "On the way",
+  "version": "1.0.0",
+  "author": {
+    "name": "BizPlug",
+    "url": "https://www.bizplug.ai"
+  },
+  "summary": "A courier rides a scooter past a moving city, with speed lines and a bouncing box.",
+  "suits": "Restaurants, shops, florists, pharmacies and anyone who delivers.",
+  "fits": [
+    "banner",
+    "waiting",
+    "success"
+  ],
+  "alt": "A courier on a scooter rides through a city: {headline}",
+  "width": 640,
+  "height": 240,
+  "seconds": 4,
+  "loop": true,
+  "still": 1,
+  "texts": {
+    "headline": {
+      "label": "Headline",
+      "value": "Your order is on the way",
+      "max": 34
+    }
+  },
+  "layers": [
+    {"shape": "group", "x": 0, "y": 0, "repeat": {"count": 2, "dx": 640}, "move": {"x": [[0, 0], [4, -640, "linear"]]}, "layers": [
+      {"shape": "path", "d": "M0 196L0 119L41 119L41 148L92 148L92 98L137 98L137 126L190 126L190 119L244 119L244 118L280 118L280 98L314 98L314 126L374 126L374 121L416 121L416 144L457 144L457 126L513 126L513 103L564 103L564 126L615 126L615 116L640 116L640 196Z", "fill": "a2", "opacity": 0.22}
+    ]},
+    {"shape": "group", "x": 0, "y": 0, "repeat": {"count": 3, "dx": 640}, "move": {"x": [[0, 0], [4, -1280, "linear"]]}, "layers": [
+      {"shape": "path", "d": "M0 196L0 159L58 159L58 174L126 174L126 180L182 180L182 174L231 174L231 150L290 150L290 157L347 157L347 153L392 153L392 153L467 153L467 151L535 151L535 170L615 170L615 177L640 177L640 196Z", "fill": "a1", "opacity": 0.3}
+    ]},
+    {"shape": "rect", "x": 320, "y": 218, "w": 640, "h": 44, "fill": "card2"},
+    {"shape": "rect", "x": 320, "y": 197, "w": 640, "h": 3, "fill": "line"},
+    {"shape": "rect", "x": 0, "y": 219, "w": 52, "h": 4, "fill": "muted", "radius": 2, "repeat": {"count": 11, "dx": 128}, "move": {"x": [[0, 20], [4, -620, "linear"]]}},
+    {"shape": "rect", "x": 0, "y": 0, "w": 70, "h": 3, "fill": "a1", "radius": 2, "opacity": 0.8, "repeat": {"count": 7, "seed": 5, "wrap": true, "spread": {"y": [112, 186], "delay": [0, 4], "scaleX": [0.4, 1.2]}}, "move": {"x": [[0, 250], [1, -90, "linear"]], "opacity": [[0, 0], [0.15, 0.8], [0.8, 0.8], [1, 0]]}},
+    {"shape": "group", "x": 330, "y": 160, "layers": [
+      {"shape": "group", "x": -44, "y": 26, "move": {"rotate": [[0, 0], [4, 2160, "linear"]]}, "layers": [
+        {"shape": "circle", "x": 0, "y": 0, "r": 15, "fill": "fg"},
+        {"shape": "circle", "x": 0, "y": 0, "r": 8, "fill": "bg"},
+        {"shape": "rect", "x": 0, "y": 0, "w": 3, "h": 16, "fill": "muted"},
+        {"shape": "rect", "x": 0, "y": 0, "w": 16, "h": 3, "fill": "muted"}
+      ]},
+      {"shape": "group", "x": 48, "y": 26, "move": {"rotate": [[0, 0], [4, 2160, "linear"]]}, "layers": [
+        {"shape": "circle", "x": 0, "y": 0, "r": 15, "fill": "fg"},
+        {"shape": "circle", "x": 0, "y": 0, "r": 8, "fill": "bg"},
+        {"shape": "rect", "x": 0, "y": 0, "w": 3, "h": 16, "fill": "muted"},
+        {"shape": "rect", "x": 0, "y": 0, "w": 16, "h": 3, "fill": "muted"}
+      ]},
+      {"shape": "group", "x": 0, "y": 0, "move": {"y": {"wave": [0, -2.5], "every": 0.5, "phase": 0.25}}, "layers": [
+        {"shape": "path", "d": "M-62 12C-62 -8 -44 -14 -22 -12L-10 10L20 10L34 -34L44 -34L56 12L44 12C38 4 26 6 24 18L-20 18C-24 4 -56 2 -62 12Z", "fill": ["a1", "a2"]},
+        {"shape": "path", "d": "M30 -36L48 -42", "stroke": "fg", "width": 5, "fill": "none"},
+        {"shape": "group", "x": 0, "y": 0, "layers": [
+          {"shape": "path", "d": "M-26 -14L-22 -56L2 -58L8 -20L20 -12L20 8L8 8L4 -8L-14 -8Z", "fill": "fg"},
+          {"shape": "path", "d": "M-4 -48L20 -32L40 -38", "stroke": "fg", "width": 8, "fill": "none"},
+          {"shape": "circle", "x": -4, "y": -74, "r": 14, "fill": "a2"},
+          {"shape": "path", "d": "M-19 -74C-19 -98 12 -98 12 -74Z", "fill": "a1"}
+        ]},
+        {"shape": "group", "x": -52, "y": -40, "move": {"y": {"wave": [-40, -44], "every": 0.5, "phase": 0}, "rotate": {"wave": [-2, 2], "every": 1, "phase": 0}}, "layers": [
+          {"shape": "rect", "x": 0, "y": 0, "w": 40, "h": 38, "fill": "#ffcf5a", "radius": 5},
+          {"shape": "rect", "x": 0, "y": 0, "w": 40, "h": 6, "fill": "#e0a52e"},
+          {"shape": "path", "d": "M-6 -10L0 -4L8 -14", "stroke": "#7a4d00", "width": 3, "fill": "none"}
+        ]}
+      ]}
+    ]},
+    {"shape": "text", "x": 320, "y": 34, "text": "{headline}", "size": 26, "fill": "fg"}
+  ]
+}

@@ -14,7 +14,8 @@ import { basename, join, resolve, sep } from "node:path";
 import { CAPABILITIES, Kit, RESTRICTED_RUNNERS, type Activity, type Sample, type Screen } from "./kit";
 import { customScreen, GAME_KIT_JS, gameScript, load, runtime } from "./card";
 
-export const LIMITS = { tools: 6, screens: 8, datasets: 2, columns: 10, fields: 10, buttons: 4, steps: 8, js: 24_000, css: 16_000, game: 32_000, summary: 160, menuTitle: 30 };
+// `game` is the most a game's own code (game.js) may have, in characters: it rose from 32,000 to 200,000 on 19 December 2026 for games only. Every other limit is unchanged.
+export const LIMITS = { tools: 6, screens: 8, datasets: 2, columns: 10, fields: 10, buttons: 4, steps: 8, js: 24_000, css: 16_000, game: 200_000, summary: 160, menuTitle: 30 };
 const ID = /^[a-z][a-z0-9-]{1,30}$/;
 const TOOL = /^[a-z][a-z0-9_]{2,39}$/;
 const KEY = /^[a-z][a-z0-9_]{0,39}$/;

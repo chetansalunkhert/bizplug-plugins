@@ -43,6 +43,7 @@ Prefer not to write the file? Describe the industry in the [Propose a new indust
 - Booking systems: how a booking page's links are written, and how to add a system: [booking-systems/README.md](booking-systems/README.md)
 - Menu layouts, with desktop and mobile pictures, and how to code one: [LAYOUTS.md](LAYOUTS.md)
 - Activities and games in the card (a poll, a scored check, clips, a timed build; games: Firefly Maze, Cargo Drop, Comet Watch, Property Ladder, Canyon Glide) and the kit to build your own. Hosted plugins run BizPlug's own; contributions are welcome: [ACTIVITIES.md](ACTIVITIES.md)
+- Animations for the card, each one a JSON file, and the kit to make your own and put it on a plugin in a menu layout: [ANIMATIONS.md](ANIMATIONS.md)
 - Contribute a plugin, a theme, a layout or an industry: [Contribute](#contribute-plugins-themes-layouts-and-industries)
 - Skills for AI agents, such as building a business's plugin from its website: [Skills](#skills-for-ai-agents)
 
@@ -58,6 +59,7 @@ TOOLS.md             every tool with its inputs, and how to call a plugin yourse
 THEMES.md            the card's colour themes, and how to add one
 LAYOUTS.md           the card's menu layouts, with pictures, and how to build one
 ACTIVITIES.md        things a customer does in the card (a poll, a check, clips, games), and the kit to build one
+ANIMATIONS.md        moving pictures for the card, as data, and the kit to make one
 plugins/             BizPlug's plugin packages, one folder each (plugins/README.md)
 themes/              one JSON file per card theme, check-theme.ts and preview.ts (themes/README.md)
 industries/          check-industry.ts, test-industry.ts and an example, for writing and testing a new industry (INDUSTRIES.md)
@@ -166,10 +168,15 @@ By opening a pull request you agree that your contribution is published under th
 
 Not on GitHub? Use the forms instead: [Propose a card theme](https://github.com/msg2ai/bizplug-plugins/issues/new?template=card-theme.yml), [Propose a menu layout](https://github.com/msg2ai/bizplug-plugins/issues/new?template=menu-layout.yml), or https://www.bizplug.ai/marketplace#submit for a plugin. Questions: info@bizplug.ai.
 
-## Version 0.157.0
+## Version 0.162.0
 
 All 95 plugins share one version. What changed in each:
 
+- **0.162.0** (20 December 2026): Newsletter brief: your latest issues as photo stories, with a pick for each kind of reader, a reading list built by swiping and your next deadline counted down.
+- **0.161.0** (20 December 2026): A tap on one of your services, where your card tells about your business, asks about that service in the chat.
+- **0.160.0** (20 December 2026): Vacation rentals: the first calendar shows no prices whenever you have more than one home, even when only one of them suits the guest's party.
+- **0.159.0** (19 December 2026): Your scrolling icons can be one of your own lists, such as your startups: every entry you published, in order, with its picture, and a tap opens it in the card.
+- **0.158.0** (19 December 2026): Real estate outside the United States and Canada: viewings and agents in place of showings and Realtors, and questions that ask for local sources.
 - **0.157.0** (18 December 2026): Vacation rentals: with several homes, the first calendar shows which nights are free and no prices. Each home's own calendar keeps its prices.
 - **0.156.0** (18 December 2026): All property listings shows each home as a clear listing: a strip of key facts, a short lead with Read more, and a What this place offers list.
 - **0.155.0** (17 December 2026): Plan my stay places every pick a guest saved before it fills the rest of the plan, and marks it as saved.
@@ -324,7 +331,7 @@ All 95 plugins share one version. What changed in each:
 - **0.2.0** (16 November 2026): A menu card in ChatGPT, with a button and a short form for each thing a customer can do.
 - **0.1.0** (15 November 2026): The plugin's tools for the industry, answers from the business's own information, and a text menu of what it can do.
 
-A business's own plugin stays on the version it was published with until the business upgrades it.
+A business's plugin in production stays on the version it was published with until the business upgrades it. Each publish to test runs the latest version.
 
 ## Plugins on the platform
 

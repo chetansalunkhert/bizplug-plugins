@@ -1,0 +1,60 @@
+{
+  "$schema": "../animation.schema.json",
+  "id": "fresh-cup",
+  "name": "Fresh cup",
+  "version": "1.0.0",
+  "author": {
+    "name": "BizPlug",
+    "url": "https://www.bizplug.ai"
+  },
+  "summary": "Steam curls from a cup that rocks a little on its saucer while beans drift behind it.",
+  "suits": "Coffee shops, cafés, bakeries and tea rooms.",
+  "fits": [
+    "banner",
+    "waiting"
+  ],
+  "alt": "A steaming cup of coffee: {headline}",
+  "width": 640,
+  "height": 240,
+  "seconds": 4,
+  "loop": true,
+  "still": 1.4,
+  "texts": {
+    "headline": {
+      "label": "Headline",
+      "value": "Freshly brewed",
+      "max": 20
+    },
+    "line": {
+      "label": "Line under it",
+      "value": "Order ahead and skip the line",
+      "max": 34
+    }
+  },
+  "layers": [
+    {"shape": "group", "x": 0, "y": 0, "opacity": 0.28, "repeat": {"count": 10, "seed": 12, "wrap": true, "spread": {"x": [12, 276], "delay": [0, 4], "scale": [0.8, 1.7], "rotate": [0, 180]}}, "move": {"y": [[0, -24], [4, 264, "linear"]], "rotate": [[0, 0], [4, 360, "linear"]]}, "layers": [
+      {"shape": "circle", "r": 9, "scaleX": 0.68, "fill": "a2"},
+      {"shape": "path", "d": "M0 -7C-4 -3 4 3 0 7", "fill": "none", "stroke": "bg", "width": 1.6}
+    ]},
+    {"shape": "group", "x": 170, "y": 128, "layers": [
+      {"shape": "circle", "x": 0, "y": 74, "r": 1, "fill": "a2", "opacity": 0.35, "scaleX": 92, "scaleY": 11},
+      {"shape": "group", "x": 0, "y": 0, "move": {"rotate": {"wave": [-1.6, 1.6], "every": 4, "phase": 0}}, "layers": [
+        {"shape": "path", "d": "M48 8C92 -2 92 52 40 44", "fill": "none", "stroke": "a1", "width": 10},
+        {"shape": "path", "d": "M-56 -8L56 -8C56 42 34 64 0 64C-34 64 -56 42 -56 -8Z", "fill": ["a1", "a2"]},
+        {"shape": "circle", "x": 0, "y": -8, "r": 1, "fill": "a2", "scaleX": 56, "scaleY": 10},
+        {"shape": "circle", "x": 0, "y": -7, "r": 1, "fill": "#4a2c1a", "scaleX": 48, "scaleY": 7}
+      ]}
+    ]},
+    {"shape": "group", "x": 148, "y": 14, "layers": [
+      {"shape": "path", "x": 0, "y": 0, "fill": "none", "stroke": "fg", "width": 5, "opacity": 0.5, "move": {"d": [[0, "M0 92C-14 78 14 66 0 52C-14 38 14 26 0 12"], [2, "M0 92C14 78 -14 66 0 52C14 38 -14 26 0 12"], [4, "M0 92C-14 78 14 66 0 52C-14 38 14 26 0 12"]], "y": {"wave": [0, -8], "every": 4, "phase": 0}, "opacity": {"wave": [0.18, 0.6], "every": 2, "phase": 0}}}
+    ]},
+    {"shape": "group", "x": 172, "y": 6, "layers": [
+      {"shape": "path", "x": 0, "y": 0, "fill": "none", "stroke": "fg", "width": 5, "opacity": 0.5, "move": {"d": [[0, "M0 92C-14 78 14 66 0 52C-14 38 14 26 0 12"], [2, "M0 92C14 78 -14 66 0 52C14 38 -14 26 0 12"], [4, "M0 92C-14 78 14 66 0 52C-14 38 14 26 0 12"]], "y": {"wave": [0, -8], "every": 4, "phase": 0.33}, "opacity": {"wave": [0.18, 0.6], "every": 2, "phase": 0.33}}}
+    ]},
+    {"shape": "group", "x": 196, "y": 14, "layers": [
+      {"shape": "path", "x": 0, "y": 0, "fill": "none", "stroke": "fg", "width": 5, "opacity": 0.5, "move": {"d": [[0, "M0 92C-14 78 14 66 0 52C-14 38 14 26 0 12"], [2, "M0 92C14 78 -14 66 0 52C14 38 -14 26 0 12"], [4, "M0 92C-14 78 14 66 0 52C-14 38 14 26 0 12"]], "y": {"wave": [0, -8], "every": 4, "phase": 0.66}, "opacity": {"wave": [0.18, 0.6], "every": 2, "phase": 0.66}}}
+    ]},
+    {"shape": "text", "x": 300, "y": 104, "text": "{headline}", "size": 34, "fill": "fg", "align": "left"},
+    {"shape": "text", "x": 300, "y": 144, "text": "{line}", "size": 18, "fill": "muted", "align": "left", "bold": false}
+  ]
+}
