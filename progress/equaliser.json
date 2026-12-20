@@ -1,0 +1,16 @@
+{
+  "id": "equaliser",
+  "name": "Equaliser",
+  "version": "1.0.0",
+  "author": "BizPlug",
+  "description": "Five bars that rise and fall like music. Lively: events, venues, studios and radio.",
+  "width": 44,
+  "height": 26,
+  "parts": [
+    {"shape":"rect","color":"a1","x":1,"y":2,"w":6,"h":22,"round":3,"motion":{"kind":"grow","ms":1000,"delay":0}},
+    {"shape":"rect","color":"a2","x":10,"y":2,"w":6,"h":22,"round":3,"motion":{"kind":"grow","ms":1000,"delay":300}},
+    {"shape":"rect","color":"a1","x":19,"y":2,"w":6,"h":22,"round":3,"motion":{"kind":"grow","ms":1000,"delay":600}},
+    {"shape":"rect","color":"a2","x":28,"y":2,"w":6,"h":22,"round":3,"motion":{"kind":"grow","ms":1000,"delay":150}},
+    {"shape":"rect","color":"a1","x":37,"y":2,"w":6,"h":22,"round":3,"motion":{"kind":"grow","ms":1000,"delay":450}}
+  ]
+}

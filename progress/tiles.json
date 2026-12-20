@@ -1,0 +1,15 @@
+{
+  "id": "tiles",
+  "name": "Tiles",
+  "version": "1.0.0",
+  "author": "BizPlug",
+  "description": "Four tiles that light up in turn, round the clock. Tidy: shops, property and offices.",
+  "width": 28,
+  "height": 28,
+  "parts": [
+    {"shape":"rect","color":"a1","x":1,"y":1,"w":12,"h":12,"round":3,"motion":{"kind":"fade","ms":1200,"delay":0}},
+    {"shape":"rect","color":"a2","x":15,"y":1,"w":12,"h":12,"round":3,"motion":{"kind":"fade","ms":1200,"delay":300}},
+    {"shape":"rect","color":"a1","x":15,"y":15,"w":12,"h":12,"round":3,"motion":{"kind":"fade","ms":1200,"delay":600}},
+    {"shape":"rect","color":"a2","x":1,"y":15,"w":12,"h":12,"round":3,"motion":{"kind":"fade","ms":1200,"delay":900}}
+  ]
+}

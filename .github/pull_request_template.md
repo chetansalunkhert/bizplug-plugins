@@ -14,6 +14,14 @@
 - [ ] The colours are my own work, not another company's brand colours used without permission
 - [ ] BizPlug may offer this theme to every business, credited to the `author` in the file
 
+## In-progress indicator: `progress/<id>.json`
+
+- [ ] Only `progress/<id>.json` is added or changed, and the file name matches its `id`
+- [ ] `npx tsx progress/check-progress.ts progress/<id>.json` passes (output below)
+- [ ] I watched it with `npx tsx progress/preview.ts progress/<id>.json`, also with motion turned off
+- [ ] The drawing is my own work, with no logo in it, and nothing in it suggests how far along the card is
+- [ ] BizPlug may offer it to every business, credited to the `author` in the file
+
 ## Menu layout: `community/layouts/<id>/`
 
 - [ ] Only `community/layouts/<id>/` is added: `layout.json`, `layout.js`, `layout.css`, `preview-desktop.png`, `preview-mobile.png`

@@ -53,6 +53,7 @@ import { createHash } from "node:crypto";
 import { brand } from "@/lib/brand";
 import { siteConfig, siteOrigins } from "@/lib/seo";
 import { CARD_IMAGE_ORIGINS } from "@/lib/profile-store";
+import { PROGRESS_CSS } from "@/lib/card-progress";
 import { LAYOUT_PACKAGES, type LayoutPackage } from "@/lib/layouts.generated";
 import { ACTIVITY_RUNTIME_CSS, ACTIVITY_RUNTIME_JS, BUILT_ACTIVITIES, GAME_3D_JS, GAME_KIT_3D_JS, GAME_KIT_JS } from "@/lib/activities.generated";
 
@@ -170,6 +171,7 @@ html,body{background:var(--bg);color:var(--fg);font:15px/1.4 ui-sans-serif,syste
 #busy b{width:7px;height:7px;border-radius:50%;background:var(--a1);animation:busydot 1s ease-in-out infinite}#busy b:nth-child(2){animation-delay:.15s}#busy b:nth-child(3){animation-delay:.3s;background:var(--a2)}
 @keyframes busybar{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}@keyframes busydot{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-5px);opacity:1}}
 @media (prefers-reduced-motion:reduce){#busy i::after{animation:none;width:100%}#busy b{animation:none}}
+#busy.own.nobar i{display:none}${PROGRESS_CSS}
 #fxi,#fxb{position:fixed;pointer-events:none;z-index:50}#fxi{inset:0;background:var(--bg)}
 #fxi.paint{-webkit-mask:linear-gradient(90deg,transparent 0 38%,#000 62%) 100% 0/260% 100% no-repeat;mask:linear-gradient(90deg,transparent 0 38%,#000 62%) 100% 0/260% 100% no-repeat;animation:fx-wipe 1s cubic-bezier(.6,0,.3,1) .1s forwards}
 #fxb{top:38%;height:24%;width:70%;left:-75%;border-radius:999px;background:linear-gradient(90deg,transparent,var(--a1) 35%,var(--a2));filter:blur(3px);opacity:.9;animation:fx-brush 1s cubic-bezier(.6,0,.3,1) .1s forwards}
@@ -754,8 +756,8 @@ const state = { closed: [], plugin: null, options: [], view: "loading", open: nu
   // 0.38.0: the language the customer chose on the card, and whether the menu was already asked for in the host's.
   lang: "", langAsked: false };
 const p = () => state.plugin || {};
-function save() { try { oa() && oa().setWidgetState && oa().setWidgetState({ f: state.f, business: state.business, bizName: state.bizName, lang: state.lang, trip: state.trip || [], party: state.party || null, closed: state.closed || [], qlog: state.qlog || [], seen: state.seen || [], noTrail: Boolean(state.noTrail) }); } catch (e) {} }
-function load() { const ws = oa() && oa().widgetState; if (ws && Array.isArray(ws.qlog)) state.qlog = ws.qlog.filter((x) => typeof x === "string").slice(-10); if (ws && Array.isArray(ws.seen)) state.seen = ws.seen.filter((x) => typeof x === "string").slice(-10); if (ws && ws.noTrail) state.noTrail = true; if (ws && ws.f) state.f = Object.assign(state.f, ws.f); if (ws && ws.business) state.business = ws.business; if (ws && ws.bizName) state.bizName = ws.bizName; if (ws && ws.lang) state.lang = ws.lang; if (ws && Array.isArray(ws.trip)) state.trip = ws.trip.filter((x) => typeof x === "string").slice(0, 30); if (ws && ws.party && typeof ws.party === "object") state.party = { adults: Number(ws.party.adults) || 2, children: Number(ws.party.children) || 0, dogs: Number(ws.party.dogs) || 0 }; if (ws && Array.isArray(ws.closed)) state.closed = ws.closed.filter((x) => typeof x === "string").slice(0, 30); }
+function save() { try { oa() && oa().setWidgetState && oa().setWidgetState({ f: state.f, business: state.business, bizName: state.bizName, lang: state.lang, trip: state.trip || [], party: state.party || null, closed: state.closed || [], qlog: state.qlog || [], seen: state.seen || [], noTrail: Boolean(state.noTrail), ...(state.phone ? { phone: state.phone } : {}) }); } catch (e) {} }
+function load() { const ws = oa() && oa().widgetState; if (ws && ws.phone) state.phone = ws.phone === "asked" ? "asked" : "left"; if (ws && Array.isArray(ws.qlog)) state.qlog = ws.qlog.filter((x) => typeof x === "string").slice(-10); if (ws && Array.isArray(ws.seen)) state.seen = ws.seen.filter((x) => typeof x === "string").slice(-10); if (ws && ws.noTrail) state.noTrail = true; if (ws && ws.f) state.f = Object.assign(state.f, ws.f); if (ws && ws.business) state.business = ws.business; if (ws && ws.bizName) state.bizName = ws.bizName; if (ws && ws.lang) state.lang = ws.lang; if (ws && Array.isArray(ws.trip)) state.trip = ws.trip.filter((x) => typeof x === "string").slice(0, 30); if (ws && ws.party && typeof ws.party === "object") state.party = { adults: Number(ws.party.adults) || 2, children: Number(ws.party.children) || 0, dogs: Number(ws.party.dogs) || 0 }; if (ws && Array.isArray(ws.closed)) state.closed = ws.closed.filter((x) => typeof x === "string").slice(0, 30); }
 const opt = (kind) => state.options.find((o) => o.kind === kind) || null;
 // 0.131.0 (askedNotes): what the customer asked from this card and which items they opened, kept in the card only.
 // The request form lists them and sends them with the request as part of its notes, unless the customer leaves them
@@ -910,12 +912,42 @@ function displayMode(mode) {
   } catch (e) {}
 }
 const canMode = () => Boolean((window.openai && window.openai.requestDisplayMode) || mcp);
+// ---- 0.167.0 (phoneFull): on a phone in ChatGPT the card opens in full screen ----
+// There ChatGPT keeps its own message box over the card and shows its answers on top of it; inline an answer arrives
+// below the card, where the customer has to scroll to it. Asked for once when the card is first drawn; where ChatGPT
+// does not open it by itself, the customer's first tap asks again. state.phone is kept with the card, so an old card
+// in a chat that is opened again stays where it is: "asked", "open", or "left" (the customer closed it: never asked again).
+// ChatGPT alone: in Claude it is not known that an answer shows over a full-screen card.
+const onPhone = () => { const d = ((window.openai || {}).userAgent || {}).device, t = d && d.type; return t && t !== "unknown" ? t === "mobile" : window.innerWidth < 640; };
+const inFull = () => Boolean(p().phoneFull) && curMode() === "fullscreen";
+const answerWhere = () => tr(inFull() ? "The answer appears in the chat." : "The answer appears in the chat below this card.");
+const askedFull = () => tr("Asked \u2713") + " " + tr("The answer appears in the chat.");
+function phoneFull(tapped) {
+  if (!state.plugin || !p().phoneFull || !window.openai || !window.openai.requestDisplayMode || !onPhone()) return;
+  if (curMode() === "fullscreen") { phoneMode("fullscreen"); return; }
+  if (state.phone === "open" || state.phone === "left" || (state.phone === "asked" && !tapped)) return;
+  state.phone = "asked"; save();
+  try { const r = window.openai.requestDisplayMode({ mode: "fullscreen" }); if (r && r.then) r.then((x) => { if (x && x.mode === "fullscreen") phoneMode("fullscreen"); }, () => {}); } catch (e) {}
+}
+// What ChatGPT says the card's mode is now: full screen once, then inline again, is the customer closing it.
+function phoneMode(mode) {
+  if (!p().phoneFull || !onPhone()) return;
+  const next = mode === "fullscreen" ? "open" : state.phone === "open" ? "left" : state.phone;
+  if (next !== state.phone) { state.phone = next; save(); }
+}
+// The first tap, before its own action runs. A link, a tour and the Full screen button keep their own behaviour, and a
+// field keeps its focus.
+document.addEventListener("click", (e) => {
+  const b = e.target && e.target.closest && e.target.closest("button");
+  if (b && !b.matches('[data-href],[data-tour],[data-act="fullscreen"]')) phoneFull(true);
+}, { capture: true, passive: true });
 function askOwn(prompt, b) {
   const text = prompt + " " + OWN_NOTE;
   save();
   if (oa() && oa().sendFollowUpMessage) oa().sendFollowUpMessage({ prompt: text, scrollToBottom: true });
   else window.parent.postMessage({ jsonrpc: "2.0", id: Date.now(), method: "ui/message", params: { role: "user", content: [{ type: "text", text }] } }, "*");
   if (window.innerWidth >= 640 && curMode() === "inline" && canMode()) displayMode("pip");
+  if (inFull() && window.innerWidth < 900) { b.textContent = askedFull(); b.disabled = true; return; }
   if (curMode() === "fullscreen") { b.textContent = "Asked \u2713 " + AI() + "\u2019s answer is in the chat on the left"; b.disabled = true; return; }
   // 0.114.0 (askMoreHint): in the chat the answer arrives below the card, so the button becomes the note that points down to it.
   if (p().askMoreHint) {
@@ -1698,6 +1730,7 @@ function formView() {
 }
 function askedView() {
   // 0.66.0 (askHint): the question itself is already in the chat, so the card stays short and points down to the answer.
+  if (inFull()) return '<div class="sent"><b>' + esc(tr("Asked \u2713")) + "</b><p>" + esc(tr("The answer appears in the chat.")) + '</p></div><div class="actions" style="margin-top:12px"><button class="btn" data-view="menu">\u2190 Menu</button></div>';
   if (p().askHint) return '<div class="sent askhint"><b>Asked \u2713</b><p>The answer appears in the chat below this card.</p><p class="askdown"><span class="arrow" aria-hidden="true">\u2193</span> <span>Scroll down to read it.</span></p></div><div class="actions" style="margin-top:12px"><button class="btn" data-view="menu">\u2190 Menu</button></div>';
   return '<div class="sent"><b>Sent to the chat</b><p>' + esc(state.asked) + '</p></div><div class="actions" style="margin-top:12px"><button class="btn" data-view="menu">← Menu</button></div>';
 }
@@ -2240,7 +2273,7 @@ function companyFly(m, biz, sub, badge, listName, profile, kind) {
     (sites.length ? '<div class="note">From ' + sites.map(esc).join(", ") + ", listed by " + esc(biz) + ".</div>" : "") +
     '<div class="actions" style="margin-top:14px">' + mtgButton(m) + (ask ? '<button class="primary" data-own="1" data-ask="' + esc(prompt) + '">Ask ' + esc(AI()) + ' for more</button>' : "") + (/^https:\/\//.test(m.website || "") ? '<button class="btn go" data-href="' + esc(m.website) + '">Website</button>' : "") + (/^https:\/\//.test(m.linkedin || "") ? '<button class="btn" data-href="' + esc(m.linkedin) + '">LinkedIn</button>' : "") + (/^https:\/\/www\.instagram\.com\//.test(m.instagram || "") ? '<button class="btn" data-href="' + esc(m.instagram) + '">Instagram</button>' : "") +
       (profile ? '<button class="btn" data-profile="' + profile + '">Contact details</button>' : "") + "</div>" +
-    (ask ? '<div class="note"><b>The answer appears in the chat below this card: scroll down to read it.</b> Ask ' + esc(AI()) + ' for more continues in the chat, where ' + esc(AI()) + ' may add what it knows or finds on the web. That part does not come from ' + esc(biz) + "&rsquo;s list; check anything important with the " + esc(kind || "company") + ".</div>"
+    (ask ? '<div class="note"><b>' + (inFull() ? esc(tr("The answer appears in the chat.")) : "The answer appears in the chat below this card: scroll down to read it.") + '</b> Ask ' + esc(AI()) + ' for more continues in the chat, where ' + esc(AI()) + ' may add what it knows or finds on the web. That part does not come from ' + esc(biz) + "&rsquo;s list; check anything important with the " + esc(kind || "company") + ".</div>"
       : '<div class="note">As listed by ' + esc(biz) + ". Check anything important with the " + esc(kind || "company") + ".</div>") + "</div></div>";
 }
 // ---- Committees, and news, events and newsletter (version 0.25.0, showcase) ----
@@ -3458,7 +3491,7 @@ function askHere(prompt, b) {
 // What 0.154.0 adds to a session: its details, its prompt buttons (only where Ask is allowed, as Ask about this session is), and its slides.
 const sessionExtras = (x, ask, biz) =>
   (x.details ? '<p class="about pre">' + esc(x.details) + "</p>" : "") +
-  ((x.prompts || []).length && ask ? '<div class="qlabel" style="margin-top:12px">' + esc(tr("Ask about this session")) + '</div><div class="qs">' + x.prompts.map((a) => '<button class="q" data-sprompt="' + esc(sessionPrompt(x, biz, a.prompt)) + '" data-slabel="' + esc(a.label) + '">' + esc(a.label) + "</button>").join("") + "</div>" + '<div class="note"><b>' + esc(tr("The answer appears in the chat below this card.")) + "</b></div>" : "") +
+  ((x.prompts || []).length && ask ? '<div class="qlabel" style="margin-top:12px">' + esc(tr("Ask about this session")) + '</div><div class="qs">' + x.prompts.map((a) => '<button class="q" data-sprompt="' + esc(sessionPrompt(x, biz, a.prompt)) + '" data-slabel="' + esc(a.label) + '">' + esc(a.label) + "</button>").join("") + "</div>" + '<div class="note"><b>' + esc(answerWhere()) + "</b></div>" : "") +
   (x.deck && x.deck.count ? '<div class="actions" style="margin-top:12px"><button class="btn go" data-sdeck="' + esc(x.id) + '">' + icon("slides") + esc(tr("Slides")) + "</button></div>" : "");
 const sessionWhen = (x) => [x.day, [x.start, x.end].filter(Boolean).join("–")].filter(Boolean).join(" · ");
 // A session's page: what the event published, then what 0.154.0 adds, then Ask about this session where it is allowed.
@@ -3470,7 +3503,7 @@ function sessionBody(x, biz, ask) {
     (x.description ? '<p class="about">' + esc(x.description) + "</p>" : "") +
     sessionExtras(x, ask, biz) +
     calButtons(x, "margin-top:12px") + (calFile(x.file) ? '<div class="note">' + "The calendar file reminds you 15 minutes before." + "</div>" : "") +
-    (ask ? '<div class="actions" style="margin-top:14px"><button class="primary" data-own="1" data-ask="' + esc(prompt) + '">' + esc(tr("Ask about this session")) + "</button></div><div class=\"note\"><b>" + esc(tr("The answer appears in the chat below this card.")) + "</b></div>" : '<div class="note">As published in ' + esc(biz) + "&rsquo;s agenda.</div>");
+    (ask ? '<div class="actions" style="margin-top:14px"><button class="primary" data-own="1" data-ask="' + esc(prompt) + '">' + esc(tr("Ask about this session")) + "</button></div><div class=\"note\"><b>" + esc(answerWhere()) + "</b></div>" : '<div class="note">As published in ' + esc(biz) + "&rsquo;s agenda.</div>");
 }
 // The panel beside a list on a computer. \`back\`: a link to the speaker whose list opened it.
 const evPaneSheet = (kind, label, inner, back) => '<div class="fly" data-act="mflyx"><div class="sheet" role="dialog" aria-label="' + esc(label) + '">' +
@@ -4270,6 +4303,22 @@ function lightColour(c) {
 // While the card waits for an answer (state.busy): a moving bar along the top and three dots next to where the
 // customer tapped, since inline the card's frame is as tall as the card and its top may be out of sight.
 let tapY = 0;
+// 0.166.0: the same elements as progressSvg in card-progress.ts. The words are checked again here, and the rest are numbers.
+function progressMark(d) {
+  const el = (t) => document.createElementNS("http://www.w3.org/2000/svg", t);
+  const svg = el("svg"), C = { a1: "--a1", a2: "--a2", text: "--fg", muted: "--muted", line: "--line" };
+  svg.setAttribute("class", "prg"); svg.setAttribute("width", d.w); svg.setAttribute("height", d.h); svg.setAttribute("viewBox", "0 0 " + d.w + " " + d.h); svg.setAttribute("aria-hidden", "true");
+  (d.parts || []).forEach((s) => {
+    if (["circle", "rect", "polyline"].indexOf(s.t) < 0) return;
+    const x = el(s.t), color = "var(" + (C[s.c] || "--a1") + ")";
+    Object.keys(s.a).forEach((k) => { if (/^(x|y|r|rx|cx|cy|width|height|points|pathLength|stroke-dasharray|stroke-dashoffset)$/.test(k)) x.setAttribute(k, s.a[k]); });
+    if (s.s) { x.setAttribute("fill", "none"); x.setAttribute("stroke", color); x.setAttribute("stroke-width", s.s); x.setAttribute("stroke-linecap", "round"); x.setAttribute("stroke-linejoin", "round"); }
+    else x.setAttribute("fill", color);
+    if (s.m && /^[a-z]+$/.test(s.m[0])) { x.setAttribute("class", "prg-" + s.m[0]); x.style.animationDuration = s.m[1] + "ms"; x.style.animationDelay = s.m[2] - s.m[1] + "ms"; x.style.setProperty("--pb", s.m[3] + "px"); }
+    svg.appendChild(x);
+  });
+  return svg;
+}
 document.addEventListener("click", (e) => { tapY = e.clientY || 0; }, true);
 function busyMark() {
   let el = document.getElementById("busy");
@@ -4278,6 +4327,14 @@ function busyMark() {
     el.id = "busy"; el.hidden = true; el.setAttribute("role", "status"); el.setAttribute("aria-label", "Loading…");
     el.innerHTML = "<i></i><span><b></b><b></b><b></b></span>";
     document.body.appendChild(el);
+  }
+  // 0.166.0: the indicator the business picked (card-progress.ts), drawn from numbers and fixed words, in place of the dots.
+  const own = p() && p().progress, key = own ? own.id : "";
+  if (el.dataset.own !== key) {
+    el.dataset.own = key;
+    el.className = own ? "own" + (own.bar ? "" : " nobar") : "";
+    const box = el.querySelector("span");
+    if (own) box.replaceChildren(progressMark(own)); else box.innerHTML = "<b></b><b></b><b></b>";
   }
   el.hidden = !state.busy;
   if (state.busy) el.querySelector("span").style.top = Math.max(14, Math.min((window.innerHeight || 600) - 50, tapY - 58)) + "px";
@@ -4449,7 +4506,7 @@ function render() {
     if (b.dataset.own && p().askMore) { askOwn(b.dataset.ask, b); return; }
     ask(b.dataset.ask);
     // In a More about panel, Ask for more says where its answer goes: the chat, below the card.
-    if (b.closest(".sheet") && b.classList.contains("primary")) { b.textContent = "Asked: scroll down in the chat for the answer \u2193"; b.disabled = true; }
+    if (b.closest(".sheet") && b.classList.contains("primary")) { b.textContent = inFull() ? askedFull() : "Asked: scroll down in the chat for the answer \u2193"; b.disabled = true; }
   });
   // 0.31.0: a layout's own state (a tab, an open panel): data-lay="key:value"; an empty value clears the key.
   on("[data-lay]", (b) => {
@@ -4872,13 +4929,15 @@ if (window.openai) {
   load();
   receive(oa().toolOutput);
   firstScreen();
+  phoneFull();
   // ChatGPT sends this whenever any of its globals changes, many times while a card is open (its height, its
   // safe area, the card's own saved state). The card is drawn again only for what it reads: new tool output, the
   // theme, the language or full screen. Drawing it again for each of them made an open side panel repaint itself
   // about once a second while the chat had the focus.
   window.addEventListener("openai:set_globals", (e) => {
     const gl = (e && e.detail && e.detail.globals) || {};
-    if (gl.toolOutput) { receive(gl.toolOutput); firstScreen(); }
+    if (gl.displayMode) phoneMode(gl.displayMode);
+    if (gl.toolOutput) { receive(gl.toolOutput); firstScreen(); phoneFull(); }
     else if ("theme" in gl || "locale" in gl || "displayMode" in gl) render();
   }, { passive: true });
 }

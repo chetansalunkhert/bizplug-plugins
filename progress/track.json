@@ -1,0 +1,13 @@
+{
+  "id": "track",
+  "name": "Track",
+  "version": "1.0.0",
+  "author": "BizPlug",
+  "description": "A bar that slides from side to side in its track. For people who expect a progress bar.",
+  "width": 112,
+  "height": 12,
+  "parts": [
+    {"shape":"rect","color":"line","x":0,"y":3,"w":112,"h":6,"round":3},
+    {"shape":"rect","color":"a1","x":0,"y":3,"w":38,"h":6,"round":3,"motion":{"kind":"slide","ms":1700,"by":74}}
+  ]
+}

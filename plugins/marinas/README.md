@@ -1,6 +1,6 @@
 # BizPlug Marinas & Boat Slips
 
-Version 0.165.0. Visitor berths by the night and harbour services for marinas & boat slips businesses.
+Version 0.167.0. Visitor berths by the night and harbour services for marinas & boat slips businesses.
 
 - Main function: Visitor berths by the night and harbour services
 - MCP server URL: `https://mcp.bizplug.ai/plugin/marinas` (streamable HTTP, no sign-in)
@@ -48,6 +48,8 @@ Version 0.165.0. Visitor berths by the night and harbour services for marinas & 
 
 ## Changes
 
+- **0.167.0** (20 December 2026): On a phone in ChatGPT your card opens in full screen, and ChatGPT's answers show over it.
+- **0.166.0** (20 December 2026): Choose what your card shows while it is working: nine in-progress indicators, in your card's colours.
 - **0.165.0** (20 December 2026): A tap on the banner at the top of every screen takes your customers back to your front page.
 - **0.164.0** (20 December 2026): Your banner can stay at the top of every screen of your card, not only above its menu.
 - **0.163.0** (20 December 2026): Games: the card can play real 3D games, with light, shadows and models.

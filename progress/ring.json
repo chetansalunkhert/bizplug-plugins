@@ -1,0 +1,13 @@
+{
+  "id": "ring",
+  "name": "Ring",
+  "version": "1.0.0",
+  "author": "BizPlug",
+  "description": "A quarter turn of light going round a ring. Quiet and familiar: it suits any business.",
+  "width": 28,
+  "height": 28,
+  "parts": [
+    {"shape":"arc","color":"line","x":14,"y":14,"r":11,"from":0,"sweep":360,"stroke":4},
+    {"shape":"arc","color":"a1","x":14,"y":14,"r":11,"from":270,"sweep":100,"stroke":4,"motion":{"kind":"spin","ms":900}}
+  ]
+}

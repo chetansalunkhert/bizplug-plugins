@@ -1,0 +1,15 @@
+{
+  "id": "dots",
+  "name": "Dots",
+  "version": "1.0.0",
+  "author": "BizPlug",
+  "description": "Three dots that hop one after another, with a thin line along the top. The card's standard.",
+  "width": 33,
+  "height": 18,
+  "bar": true,
+  "parts": [
+    {"shape":"circle","color":"a1","x":4,"y":12,"r":3.5,"motion":{"kind":"bounce","ms":1000,"delay":0,"by":6}},
+    {"shape":"circle","color":"a1","x":16.5,"y":12,"r":3.5,"motion":{"kind":"bounce","ms":1000,"delay":150,"by":6}},
+    {"shape":"circle","color":"a2","x":29,"y":12,"r":3.5,"motion":{"kind":"bounce","ms":1000,"delay":300,"by":6}}
+  ]
+}

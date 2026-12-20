@@ -1,0 +1,15 @@
+{
+  "id": "convoy",
+  "name": "Convoy",
+  "version": "1.0.0",
+  "author": "BizPlug",
+  "description": "Small bars that pass by one after another. For delivery, travel, transport and trades.",
+  "width": 104,
+  "height": 16,
+  "parts": [
+    {"shape":"rect","color":"line","x":0,"y":13,"w":104,"h":2,"round":1},
+    {"shape":"rect","color":"a1","x":0,"y":3,"w":16,"h":8,"round":2.5,"motion":{"kind":"travel","ms":2400,"delay":0,"by":88}},
+    {"shape":"rect","color":"a2","x":0,"y":3,"w":16,"h":8,"round":2.5,"motion":{"kind":"travel","ms":2400,"delay":800,"by":88}},
+    {"shape":"rect","color":"a1","x":0,"y":3,"w":16,"h":8,"round":2.5,"motion":{"kind":"travel","ms":2400,"delay":1600,"by":88}}
+  ]
+}

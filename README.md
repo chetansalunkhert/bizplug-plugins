@@ -40,6 +40,7 @@ Prefer not to write the file? Describe the industry in the [Propose a new indust
 - Industry plugins, and how to propose a new industry: [INDUSTRIES.md](INDUSTRIES.md)
 - Every tool with its inputs, and how to call a plugin yourself: [TOOLS.md](TOOLS.md) ([tools.json](tools.json))
 - Card themes, and how to propose one: [THEMES.md](THEMES.md)
+- In-progress indicators, what a card shows while it waits, and how to add one: [PROGRESS.md](PROGRESS.md)
 - Booking systems: how a booking page's links are written, and how to add a system: [booking-systems/README.md](booking-systems/README.md)
 - Menu layouts, with desktop and mobile pictures, and how to code one: [LAYOUTS.md](LAYOUTS.md)
 - Activities and games in the card (a poll, a scored check, clips, a timed build; games: Firefly Maze, Cargo Drop, Comet Watch, Property Ladder, Canyon Glide) and the kit to build your own. Hosted plugins run BizPlug's own; contributions are welcome: [ACTIVITIES.md](ACTIVITIES.md)
@@ -57,11 +58,13 @@ CONTRIBUTING.md      what a valid plugin contains, and how to contribute one
 INDUSTRIES.md        what an industry plugin is made of, and how to add a new industry
 TOOLS.md             every tool with its inputs, and how to call a plugin yourself; tools.json, the same as data
 THEMES.md            the card's colour themes, and how to add one
+PROGRESS.md          what a card shows while it waits for an answer, and how to add one
 LAYOUTS.md           the card's menu layouts, with pictures, and how to build one
 ACTIVITIES.md        things a customer does in the card (a poll, a check, clips, games), and the kit to build one
 ANIMATIONS.md        moving pictures for the card, as data, and the kit to make one
 plugins/             BizPlug's plugin packages, one folder each (plugins/README.md)
 themes/              one JSON file per card theme, check-theme.ts and preview.ts (themes/README.md)
+progress/            one JSON file per in-progress indicator, check-progress.ts and preview.ts
 industries/          check-industry.ts, test-industry.ts and an example, for writing and testing a new industry (INDUSTRIES.md)
 layouts/             BizPlug's menu layouts, the template, check-layout.ts, preview.ts and sample businesses
 integrations/        partner integrations: the stay/1 contract, its OpenAPI file, check-listing.ts and examples (integrations/README.md)
@@ -75,7 +78,7 @@ source/              the files the packages are generated from, copied from the 
 assets/              the publisher's logo, and the step-by-step contribution videos
 .github/
   pull_request_template.md   the checklist every pull request starts with
-  ISSUE_TEMPLATE/            forms to propose a new industry, or a theme or a layout without a pull request
+  ISSUE_TEMPLATE/            forms to propose a new industry, or a theme, an indicator or a layout without a pull request
   workflows/                 the checks that run on pull requests, and the one that publishes a merged industry
 ```
 
@@ -107,6 +110,7 @@ source/
   plugin-versions.ts           every plugin version and what changed in it
   widgets/plugin-widget.ts     the card a plugin shows in ChatGPT
   card-themes.ts               the card's colour themes a business can pick, and their checks
+  card-progress.ts             the in-progress indicators a business can pick, their checks and how they are drawn
   booking-systems.ts           how each booking system writes its booking links, their checks and the link maker
 ```
 
@@ -134,16 +138,17 @@ To use one in Claude Code, copy its folder into `.claude/skills/` in your projec
 
 ## Contribute: plugins, themes, layouts and industries
 
-Collaborators can add four kinds of work to this repository with a pull request:
+Collaborators can add five kinds of work to this repository with a pull request:
 
 | What | Add in your pull request | Check before you open it | Once merged |
 | --- | --- | --- | --- |
 | A **card theme** (five colours) | `themes/<id>.json` ([themes/README.md](themes/README.md), [THEMES.md](THEMES.md)) | `npx tsx themes/check-theme.ts themes/<id>.json` | Listed in the [BizPlug marketplace](https://www.bizplug.ai/marketplace) within about fifteen minutes; offered on every business's plugin when featured, otherwise once a business adds it |
+| An **in-progress indicator** (what a card shows while it waits) | `progress/<id>.json` ([PROGRESS.md](PROGRESS.md)) | `npx tsx progress/check-progress.ts progress/<id>.json` | Offered on every business's Look tab within about ten minutes, credited to you |
 | A **menu layout** (how the card's menu is drawn) | `community/layouts/<id>/` ([LAYOUTS.md](LAYOUTS.md)) | `npx tsx layouts/check-layout.ts community/layouts/<id>` | Listed in the [BizPlug marketplace](https://www.bizplug.ai/marketplace) within about fifteen minutes, with you as its author; offered on every business's plugin when featured, otherwise once a business adds it |
 | A **plugin** (an MCP server of your own) | `community/plugins/<name>/` ([CONTRIBUTING.md](CONTRIBUTING.md)) | It works in ChatGPT, added under Plugins ([SETUP.md](SETUP.md#setup)) | Listed in the [BizPlug marketplace](https://www.bizplug.ai/marketplace) within about fifteen minutes; a business that adds it asks the BizPlug team to set it up with its plugin |
 | A **new industry** (an industry plugin on one of the engines) | `community/industries/<slug>.json` ([INDUSTRIES.md](INDUSTRIES.md#add-a-new-industry)) | `npx tsx industries/check-industry.ts community/industries/<slug>.json`; once the pull request is open, a workflow previews it on the test server and comments the results of `industries/test-industry.ts` | The file is the industry: the website is built again with it, and its plugin, its page and its place in the portal go live with that build. Its package appears in `plugins/<slug>/` with this repository's next update |
 
-The **Check contributions** and **Check card themes** workflows run the checks on every pull request.
+The **Check contributions**, **Check card themes** and **Check in-progress indicators** workflows run the checks on every pull request.
 
 Step-by-step videos, with every command and what it prints:
 
@@ -153,7 +158,7 @@ Step-by-step videos, with every command and what it prints:
 
 ### How to open a pull request
 
-1. Fork https://github.com/msg2ai/bizplug-plugins and create a branch, for example `theme/harbour`, `layout/magazine`, `industry/bicycle-shops` or `plugin/acme-bookings`.
+1. Fork https://github.com/msg2ai/bizplug-plugins and create a branch, for example `theme/harbour`, `progress/lighthouse`, `layout/magazine`, `industry/bicycle-shops` or `plugin/acme-bookings`.
 2. Add only the files of your contribution, in the folder the table names. Everything else is generated from the BizPlug website on every release (the packages in `plugins/`, `layouts/`, `source/` and the pages at the top), so a change there would be overwritten; the checks fail a pull request that changes it.
 3. Run the check for your kind of contribution and fix what it reports.
 4. Open a pull request against `main`. Its description starts with a checklist ([`.github/pull_request_template.md`](.github/pull_request_template.md)): keep the part for your kind of contribution, paste the check's output, and, for a theme or a layout, add a screenshot (an industry needs none: its pull request gets a working preview).
@@ -168,10 +173,12 @@ By opening a pull request you agree that your contribution is published under th
 
 Not on GitHub? Use the forms instead: [Propose a card theme](https://github.com/msg2ai/bizplug-plugins/issues/new?template=card-theme.yml), [Propose a menu layout](https://github.com/msg2ai/bizplug-plugins/issues/new?template=menu-layout.yml), or https://www.bizplug.ai/marketplace#submit for a plugin. Questions: info@bizplug.ai.
 
-## Version 0.165.0
+## Version 0.167.0
 
 All 95 plugins share one version. What changed in each:
 
+- **0.167.0** (20 December 2026): On a phone in ChatGPT your card opens in full screen, and ChatGPT's answers show over it.
+- **0.166.0** (20 December 2026): Choose what your card shows while it is working: nine in-progress indicators, in your card's colours.
 - **0.165.0** (20 December 2026): A tap on the banner at the top of every screen takes your customers back to your front page.
 - **0.164.0** (20 December 2026): Your banner can stay at the top of every screen of your card, not only above its menu.
 - **0.163.0** (20 December 2026): Games: the card can play real 3D games, with light, shadows and models.

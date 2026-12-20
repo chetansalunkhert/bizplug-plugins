@@ -1,0 +1,14 @@
+{
+  "id": "ripple",
+  "name": "Ripple",
+  "version": "1.0.0",
+  "author": "BizPlug",
+  "description": "Rings that spread from a point and fade, like a drop in water. Calm: spas, clinics and stays.",
+  "width": 36,
+  "height": 36,
+  "parts": [
+    {"shape":"circle","color":"a1","x":18,"y":18,"r":3.5},
+    {"shape":"circle","color":"a1","x":18,"y":18,"r":16,"stroke":2,"motion":{"kind":"ripple","ms":2000}},
+    {"shape":"circle","color":"a2","x":18,"y":18,"r":16,"stroke":2,"motion":{"kind":"ripple","ms":2000,"delay":1000}}
+  ]
+}

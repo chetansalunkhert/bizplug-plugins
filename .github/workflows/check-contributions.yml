@@ -21,7 +21,7 @@ jobs:
         run: |
           base="origin/${{ github.base_ref }}"
           other=$(git diff --name-only "$base...HEAD" | grep -v '^community/' || true)
-          if [ -n "$other" ]; then echo "A contribution changes only files in community/ (themes go in a pull request of their own). Also changed:"; echo "$other"; exit 1; fi
+          if [ -n "$other" ]; then echo "A contribution changes only files in community/ (themes and in-progress indicators go in a pull request of their own). Also changed:"; echo "$other"; exit 1; fi
           if git diff --name-only "$base...HEAD" | grep -q '^community/README.md$'; then echo "community/README.md is generated: leave it out."; exit 1; fi
           fail=0
           for f in $(git diff --name-only --diff-filter=AM "$base...HEAD" -- 'community/industries/*'); do

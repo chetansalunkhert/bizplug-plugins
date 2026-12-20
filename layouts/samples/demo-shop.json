@@ -69,6 +69,7 @@
     "askMore": true,
     "askHint": true,
     "homeFocus": true,
+    "phoneFull": true,
     "serviceTaps": true,
     "askMoreHint": true,
     "askedNotes": true,

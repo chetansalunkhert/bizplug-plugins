@@ -1,0 +1,33 @@
+name: Propose an in-progress indicator
+description: What a BizPlug card shows while it waits for an answer
+title: "In-progress indicator: "
+labels: ["in-progress indicator"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read [PROGRESS.md](https://github.com/msg2ai/bizplug-plugins/blob/main/PROGRESS.md) first, and check yours with `npx tsx progress/check-progress.ts your-indicator.json`.
+  - type: textarea
+    id: indicator
+    attributes:
+      label: Indicator JSON
+      description: In the format of the files in progress/.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: check
+    attributes:
+      label: Output of the check
+      render: text
+    validations:
+      required: true
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Before you send it
+      options:
+        - label: The drawing is my own work, with no logo in it.
+          required: true
+        - label: BizPlug may offer it to every business and publish it here under the MIT License, credited to the author I gave.
+          required: true

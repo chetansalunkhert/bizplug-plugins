@@ -1,0 +1,15 @@
+{
+  "id": "orbit",
+  "name": "Orbit",
+  "version": "1.0.0",
+  "author": "BizPlug",
+  "description": "Two small moons around a centre, at their own pace. For science, technology and startups.",
+  "width": 36,
+  "height": 36,
+  "parts": [
+    {"shape":"arc","color":"line","x":18,"y":18,"r":14,"from":0,"sweep":360,"stroke":1.5},
+    {"shape":"circle","color":"a1","x":18,"y":18,"r":5},
+    {"shape":"circle","color":"a2","x":32,"y":18,"r":3,"motion":{"kind":"orbit","ms":1400}},
+    {"shape":"circle","color":"text","x":18,"y":8,"r":2,"motion":{"kind":"orbit","ms":2400}}
+  ]
+}

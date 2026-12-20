@@ -1,6 +1,6 @@
 # Community contributions
 
-Plugins, menu layouts and industries that collaborators added to this repository with a pull request. Everything in `community/` is kept as its authors wrote it: the release that rewrites the rest of the repository never changes it. Card themes are contributed in [`themes/`](../themes) instead.
+Plugins, menu layouts and industries that collaborators added to this repository with a pull request. Everything in `community/` is kept as its authors wrote it: the release that rewrites the rest of the repository never changes it. Card themes are contributed in [`themes/`](../themes) and in-progress indicators in [`progress/`](../progress) instead.
 
 ## Plugins: `community/plugins/<name>/`
 

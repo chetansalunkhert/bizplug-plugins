@@ -1,0 +1,13 @@
+{
+  "id": "heartbeat",
+  "name": "Heartbeat",
+  "version": "1.0.0",
+  "author": "BizPlug",
+  "description": "A light that runs along a pulse line. For health, fitness and live services.",
+  "width": 96,
+  "height": 28,
+  "parts": [
+    {"shape":"line","color":"line","points":[2,14,28,14,35,5,45,24,54,9,60,14,94,14],"stroke":2.5},
+    {"shape":"line","color":"a1","points":[2,14,28,14,35,5,45,24,54,9,60,14,94,14],"stroke":2.5,"motion":{"kind":"trace","ms":1600}}
+  ]
+}

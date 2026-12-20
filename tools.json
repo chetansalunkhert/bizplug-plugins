@@ -1,5 +1,5 @@
 {
-  "version": "0.165.0",
+  "version": "0.167.0",
   "note": "Inputs of the industry-wide plugin (https://mcp.bizplug.ai/plugin/<industry>). A business's own plugin (https://mcp.bizplug.ai/plugin/<industry>/<business>) takes the same inputs without \"business\". Generated from the BizPlug plugin server; see TOOLS.md.",
   "industries": {
     "events": {
