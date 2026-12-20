@@ -45,7 +45,7 @@ function render(ctx) {
     var r = rows[i];
     return '<button class="' + P + 'row" data-act-ui="open:' + (i + 1) + '">' + pic(r.picture, "thumb") + "<span><small>" + line(i) + "</small><b>" + h(r.title) + "</b>" + (why && r.why ? "<em>" + h(r.why) + "</em>" : "") + "</span></button>";
   };
-  var wrap = function (body, cls) { return '<div class="' + P + "in " + P + "who" + (people.indexOf(who) + 1) + (cls ? " " + P + cls : "") + '">' + body + "</div>"; };
+  var wrap = function (body, cls) { return '<div class="' + P + "in " + P + "who" + (people.indexOf(who) + 1) + (cls ? " " + P + cls : "") + '" data-act-front="open:;play:;at:;deck:;n:;tab:;f:">' + body + "</div>"; };
   var back = function (label, attrs) { return '<button class="act-link" ' + attrs + ">" + ctx.icon("back") + " " + h(label) + "</button>"; };
 
   // ---- One story ----

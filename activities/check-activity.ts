@@ -12,7 +12,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import vm from "node:vm";
 import { basename, join, resolve, sep } from "node:path";
 import { CAPABILITIES, Kit, RESTRICTED_RUNNERS, type Activity, type Sample, type Screen } from "./kit";
-import { customScreen, GAME_KIT_JS, gameScript, load, runtime } from "./card";
+import { customScreen, GAME_3D_FROM, GAME_KIT_3D_JS, GAME_KIT_JS, type GameFiles, gameScript, load, needs3d, runtime } from "./card";
 
 // `game` is the most a game's own code (game.js) may have, in characters: it rose from 32,000 to 200,000 on 19 December 2026 for games only. Every other limit is unchanged.
 export const LIMITS = { tools: 6, screens: 8, datasets: 2, columns: 10, fields: 10, buttons: 4, steps: 8, js: 24_000, css: 16_000, game: 200_000, summary: 160, menuTitle: 30 };
@@ -264,21 +264,36 @@ export function gameProblems(a: Activity, game: string): string[] {
   return out;
 }
 
+/** The problems with what a 3D game has beside its code (0.163.0): only such a game has any, and all of it together is as small as a game's code may be. */
+export function gameFileProblems(a: Activity, game: string, files: GameFiles): string[] {
+  const out: string[] = [];
+  const names = Object.keys(files.images);
+  if (!files.data && !names.length) return out;
+  if (!needs3d(a)) out.push(`data.txt and images/ are for a game made with GamezPlug's kit 2.6: set "needs": "${GAME_3D_FROM}" or later.`);
+  const bad = names.filter((n) => !/^[a-z0-9-]{1,32}$/.test(n));
+  if (bad.length) out.push(`images/: a picture's name is lowercase letters, digits and hyphens, at most 32; not: ${bad.slice(0, 5).join(" | ")}`);
+  const all = game.length + files.data.length + names.reduce((n, k) => n + files.images[k].length, 0);
+  if (all > LIMITS.game) out.push(`game.js, data.txt and images/ are ${all} characters together, as the card carries them; at most ${LIMITS.game}.`);
+  return out;
+}
+
 /**
  * Plays game.js with made-up key presses for `steps` steps (3600 is a minute of game time), starting again after each
- * game over, in a sandbox that stops it after 5 seconds. What draw returns must be shapes the runtime knows.
+ * game over, in a sandbox that stops it after 5 seconds. What draw returns must be shapes the runtime knows. `files` is
+ * given for a 3D game (0.163.0): it is played with kit 2.6, its data and its pictures, and may draw that kit's shapes.
  */
-export function playProblems(game: string, steps = 3600): string[] {
+export function playProblems(game: string, steps = 3600, files: GameFiles | null = null): string[] {
   // GamezPlug's kit is loaded first, as in the card (0.139.0), and the game gets it as ctx.kit.
-  const play = `${GAME_KIT_JS}
+  const play = `${files ? GAME_KIT_3D_JS : GAME_KIT_JS}
 ;(function () {
 "use strict";
 ${game}
 var rng = (function (seed) { var a = seed >>> 0; return function () { a = (a + 0x6d2b79f5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })(7);
 var keys = (function (seed) { var a = seed >>> 0; return function () { a = (a + 0x6d2b79f5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })(11);
 var out = [];
-var KINDS = { rect: 6, circle: 5, poly: 8, line: 6, text: 6 };
-var g = game({ mode: "dark", kit: globalThis.GamesKit });
+var KINDS = { rect: 6, circle: 5, poly: 8, line: 6, text: 6${files ? ", glow: 5, grad: 7, image: 6, three: 6" : ""} };
+var pictures = ${JSON.stringify(files ? Object.keys(files.images) : [])};
+var g = game({ mode: "dark", kit: globalThis.GamesKit, data: ${JSON.stringify(files?.data ?? "").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029")} });
 if (!g || typeof g !== "object") return ["game(ctx) must return an object with width, height, start, step and draw."];
 ["start", "step", "draw"].forEach(function (k) { if (typeof g[k] !== "function") out.push("game(ctx) must return " + k + " as a function."); });
 ["width", "height"].forEach(function (k) { if (!(Number(g[k]) >= 64 && Number(g[k]) <= (k === "width" ? 480 : 640))) out.push("game(ctx) must return " + k + " as a number from 64 to " + (k === "width" ? 480 : 640) + "."); });
@@ -290,10 +305,18 @@ var games = 1, overs = 0, best = 0;
 var look = function (list, at) {
   if (!Array.isArray(list)) return "draw(state) must return a list of shapes (step " + at + ").";
   if (list.length > 4000) return "draw(state) returned " + list.length + " shapes; at most 4000 (step " + at + ").";
+  var views = 0;
   for (var i = 0; i < list.length; i++) {
     var c = list[i];
-    if (!Array.isArray(c) || !KINDS[c[0]]) return "draw(state): shape " + i + " is not one of rect, circle, poly, line, text (step " + at + ").";
+    if (!Array.isArray(c) || !KINDS[c[0]]) return "draw(state): shape " + i + " is not one of " + Object.keys(KINDS).join(", ") + " (step " + at + ").";
     if (c.length < KINDS[c[0]]) return "draw(state): a " + c[0] + " needs at least " + KINDS[c[0]] + " values (step " + at + ").";
+    if (c[0] === "image" && pictures.indexOf(c[1]) < 0) return "draw(state): there is no picture called " + JSON.stringify(String(c[1]).slice(0, 40)) + " in images/ (step " + at + ").";
+    if (c[0] === "three") {
+      var T = globalThis.GamesKit.three;
+      if (++views > T.max.views) return "draw(state) returned " + views + " three views; at most " + T.max.views + " (step " + at + ").";
+      var wrong = T.problem(c, pictures);
+      if (wrong) return "draw(state): " + wrong + " (step " + at + ").";
+    }
   }
   return "";
 };
@@ -302,7 +325,7 @@ if (bad) return [bad];
 for (var n = 1; n <= ${steps}; n++) {
   var hit = { left: false, right: false, up: false, down: false, a: false };
   if (n % 6 === 0) ["left", "right", "up", "down", "a"].forEach(function (k) { var on = keys() < 0.3; if (on && !held[k]) hit[k] = true; held[k] = on; });
-  var next = g.step(s, { left: held.left, right: held.right, up: held.up, down: held.down, a: held.a, hit: hit }, rng);
+  var next = g.step(s, { left: held.left, right: held.right, up: held.up, down: held.down, a: held.a, back: false, typed: "", pointer: { x: 0, y: 0, down: false, hit: false, up: false, fromX: 0, fromY: 0 }, hit: hit }, rng);
   if (next) s = next;
   if (!s || typeof s !== "object") return ["step must return the state, an object (step " + n + ")."];
   if (s.score !== undefined && !isFinite(Number(s.score))) return ["state.score must be a number (step " + n + ")."];
@@ -354,13 +377,14 @@ export function sampleProblems(folder: string, a: Activity, s: Sample): string[]
 }
 
 /** Run the walk and draw every screen: the problems, and the results the pictures are drawn from. */
-export async function walkProblems(folder: string, a: Activity, s: Sample, js: string, gameJs = ""): Promise<{ problems: string[]; results: Record<string, unknown> }> {
+export async function walkProblems(folder: string, a: Activity, s: Sample, js: string, gameJs = "", files: GameFiles = { data: "", images: {} }): Promise<{ problems: string[]; results: Record<string, unknown> }> {
   const out: string[] = [];
   // Sample jobs finish at once here; the playground keeps the sample's own time.
   const kit = new Kit(a, { ...s, job: s.job ? { ...s.job, ms: 0 } : undefined });
   const { results, problems } = await kit.walk();
   out.push(...problems);
-  const rt = runtime();
+  const three = needs3d(a);
+  const rt = runtime(three);
   let custom: ((ctx: unknown) => string) | null = null;
   try {
     custom = customScreen(js);
@@ -373,14 +397,14 @@ export async function walkProblems(folder: string, a: Activity, s: Sample, js: s
   } catch (e) {
     out.push("game.js does not run: " + String((e as Error).message || e));
   }
-  if (game) out.push(...playProblems(gameJs));
+  if (game) out.push(...playProblems(gameJs, undefined, three ? files : null));
   for (const sc of a.screens) {
     const feeds = ([] as string[]).concat(sc.use || sc.load || []);
     if (feeds.length && !feeds.some((f) => results[f])) out.push(`screen ${sc.id}: the walk never calls ${feeds.join(" or ")}, so the screen cannot be drawn. Add the call to sample.json's walk.`);
     for (const mode of ["dark", "light"]) {
       let html = "";
       try {
-        html = rt.render({ activity: a, business: s.business, mode, custom, game, screen: sc.id, results: { ...results, _card: { seconds: 27, exact: "27.1", won: "27.1" } }, ui: {}, seconds: "0.0" });
+        html = rt.render({ activity: a, business: s.business, mode, custom, game, files: three ? files : {}, screen: sc.id, results: { ...results, _card: { seconds: 27, exact: "27.1", won: "27.1" } }, ui: {}, seconds: "0.0" });
       } catch (e) {
         out.push(`screen ${sc.id} (${mode}) does not draw: ${String((e as Error).message || e)}`);
         continue;
@@ -414,9 +438,10 @@ export async function activityProblems(folder: string, opts: { pictures?: boolea
   const problems = manifestProblems(basename(resolve(folder)), l.activity, own);
   if (!l.activity || typeof l.activity !== "object") return problems;
   problems.push(...screenProblems(l.activity, l.js, l.css, l.game));
+  problems.push(...gameFileProblems(l.activity, l.game, l.files));
   problems.push(...sampleProblems(folder, l.activity, l.sample));
   problems.push(...secretProblems(folder));
-  if (!problems.length) problems.push(...(await walkProblems(folder, l.activity, l.sample, l.js, l.game)).problems);
+  if (!problems.length) problems.push(...(await walkProblems(folder, l.activity, l.sample, l.js, l.game, l.files)).problems);
   if (opts.pictures !== false) for (const size of ["desktop", "mobile"]) if (!existsSync(join(folder, `preview-${size}.png`))) problems.push(`preview-${size}.png is missing (make it with: npx tsx activities/preview.ts ${folder}).`);
   return problems;
 }

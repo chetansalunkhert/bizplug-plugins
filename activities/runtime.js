@@ -11,6 +11,8 @@
 //   data-act-clock="1765432100000"  a running clock: the runtime writes the minutes and seconds since that time
 //                                (a value kept with {now}) into the element, every second;
 //                                several with ";", an empty value clears it
+//   data-act-front="open:;tab:"  anywhere on the screen: the small values to set when the card goes back to the activity's
+//                                first page, written as in data-act-ui (0.165.0)
 //   data-act-until="2027-01-31"  the days left until that day, written into the element ("12 days left", "Today");
 //                                a day that has passed says "Closed" (0.162.0)
 //   data-act-auto="7000"         on a button: the runtime presses it after that many milliseconds in view. It waits while
@@ -29,6 +31,9 @@
 // From plugin 0.139.0 the card loads GamezPlug's game kit (game-kit.js) first, and every game gets it as ctx.kit: pure
 // helpers for collisions, timers, shapes, effects and 3D. The runtime applies the kit's screen shake (not with reduced
 // motion); the sounds a game asks for with kit.sfx are not played.
+// From plugin 0.163.0 a game made with kit 2.6 (3D by WebGL) has game-kit-3d.js instead, and game-3d.js, which paints
+// the shapes that kit adds: glow, grad, image and three. Such a game also gets its data.txt as ctx.data and its own
+// pictures by name.
 //
 // render(state) is a pure function from the state to an HTML string, so it also runs in Node: the checker and
 // the pictures use it. mount() adds the taps, the tool calls, the timer, the sound and the game loop.
@@ -115,8 +120,9 @@
     return isFinite(n) ? Math.round(n * 100) / 100 : 0;
   }
   /** What draw(state) returned, as SVG shapes: the pictures, the checker and the frame before Play. At most 4000 shapes. */
-  function shapesSvg(list) {
+  function shapesSvg(list, pics) {
     var out = "";
+    var more = root.BizPlugGame3D;
     (Array.isArray(list) ? list : []).slice(0, 4000).forEach(function (c) {
       if (!Array.isArray(c)) return;
       if (c[0] === "rect") {
@@ -140,15 +146,16 @@
         var f4 = colour(c[4]);
         var al = { left: "start", right: "end" }[c[6]] || "middle";
         if (f4) out += '<text x="' + num(c[1]) + '" y="' + num(c[2]) + '" text-anchor="' + al + '" dominant-baseline="middle" style="fill:' + f4 + ";font:700 " + Math.max(4, num(c[5]) || 10) + 'px ui-sans-serif,system-ui,sans-serif">' + h(String(c[3]).slice(0, 60)) + "</text>";
-      }
+      } else if (more) out += more.svg(c, { colour: colour, num: num, pics: pics, list: function (l) { return shapesSvg(l, pics); } });
     });
     return out;
   }
   /** The game's instance for this screen, or null when it does not start. */
   function gameOf(st) {
     if (!st.game) return null;
+    st.files = st.files || {};
     try {
-      var g = st.game({ mode: st.mode, kit: root.GamesKit || undefined });
+      var g = st.game({ mode: st.mode, kit: root.GamesKit || undefined, data: st.files.data || "" });
       if (!g || typeof g.start !== "function" || typeof g.step !== "function" || typeof g.draw !== "function") return null;
       g.width = Math.min(480, Math.max(64, Number(g.width) || 240));
       g.height = Math.min(640, Math.max(64, Number(g.height) || 320));
@@ -327,7 +334,7 @@
       var first = null;
       try { first = g.start(seeded(1)); } catch { first = null; }
       var frame = "";
-      try { frame = first ? shapesSvg(g.draw(first)) : ""; } catch { frame = ""; }
+      try { frame = first ? shapesSvg(g.draw(first), st.files.images) : ""; } catch { frame = ""; }
       var best = st.ui["best_" + sc.id] || "";
       var a = g.action ? String(g.action).slice(0, 12) : "Go";
       var pad = g.controls.length
@@ -429,7 +436,7 @@
     return at + (at.indexOf("?") < 0 ? "?" : "&") + key + "=" + sec;
   }
   function mount(el, opts) {
-    var st = { activity: opts.activity, business: opts.business || { name: "" }, mode: opts.mode || "dark", custom: opts.custom || null, game: opts.game || null, screen: opts.activity.start, results: {}, ui: {}, error: "", confirm: null, busy: false, seconds: "0.0" };
+    var st = { activity: opts.activity, business: opts.business || { name: "" }, mode: opts.mode || "dark", custom: opts.custom || null, game: opts.game || null, files: opts.files || {}, screen: opts.activity.start, results: {}, ui: {}, error: "", confirm: null, busy: false, seconds: "0.0" };
     var startedAt = 0;
     var pollTimer = null;
     var tick = null;
@@ -701,6 +708,24 @@
       onShow = function () { if (!document.hidden) ask(); };
       document.addEventListener("visibilitychange", onShow);
     }
+    function keepUi(pairs) {
+      pairs.split(";").forEach(function (pair) {
+        var i = pair.indexOf(":");
+        if (i < 1) return;
+        var k = pair.slice(0, i);
+        var v = pair.slice(i + 1);
+        if (v === "") delete st.ui[k];
+        else st.ui[k] = v === "{now}" ? String(Date.now()) : v;
+      });
+    }
+    // Back to the activity's first page, keeping what the person chose (data-act-front says which values to clear).
+    function front() {
+      var f = el.querySelector("[data-act-front]");
+      if (f) keepUi(f.getAttribute("data-act-front"));
+      st.confirm = null;
+      if (st.screen === st.activity.start) draw();
+      else go(st.activity.start, false);
+    }
     async function go(id, tapped) {
       stop();
       var sc = screenOf(st.activity, id);
@@ -763,6 +788,8 @@
 
     // ---- 0.127.0: the game loop. The game's step runs 60 times a second while it is in view; the runtime paints. ----
     var run = null;
+    // 0.163.0: what paints a 3D game's own shapes, kept from one round to the next (a page holds only a few WebGL contexts).
+    var more = null;
     function stopGame() {
       if (!run) return;
       run.on = false;
@@ -844,34 +871,39 @@
           if (still || !k || !k.fx || typeof k.fx.shift !== "function") return [0, 0];
           try { var v = k.fx.shift(s); return [num(v && v[0]), num(v && v[1])]; } catch { return [0, 0]; }
         };
+        if (!more && root.BizPlugGame3D) more = root.BizPlugGame3D.painter({ pics: st.files.images, webgl: opts.webgl });
+        var views = 0;
         var paint = function (list, sh) {
+          views = 0;
           c2.setTransform(dpr, 0, 0, dpr, 0, 0);
           c2.clearRect(0, 0, g.width, g.height);
           if (sh && (sh[0] || sh[1])) c2.setTransform(dpr, 0, 0, dpr, dpr * sh[0], dpr * sh[1]);
-          (Array.isArray(list) ? list : []).slice(0, 4000).forEach(function (c) {
-            if (!Array.isArray(c)) return;
-            var col = function (v) { v = String(v || ""); return TOKENS[v] ? tok[v] : /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v) ? v : ""; };
-            var f;
-            if (c[0] === "rect" && (f = col(c[5]))) {
-              c2.fillStyle = f;
-              if (c[6] && c2.roundRect) { c2.beginPath(); c2.roundRect(num(c[1]), num(c[2]), Math.max(0, num(c[3])), Math.max(0, num(c[4])), num(c[6])); c2.fill(); }
-              else c2.fillRect(num(c[1]), num(c[2]), Math.max(0, num(c[3])), Math.max(0, num(c[4])));
-            } else if (c[0] === "circle" && (f = col(c[4]))) {
-              c2.fillStyle = f; c2.beginPath(); c2.arc(num(c[1]), num(c[2]), Math.max(0, num(c[3])), 0, Math.PI * 2); c2.fill();
-            } else if (c[0] === "poly" && (f = col(c[1])) && c.length >= 8) {
-              c2.fillStyle = f; c2.beginPath(); c2.moveTo(num(c[2]), num(c[3]));
-              for (var i = 4; i + 1 < c.length; i += 2) c2.lineTo(num(c[i]), num(c[i + 1]));
-              c2.closePath(); c2.fill();
-            } else if (c[0] === "line" && (f = col(c[5]))) {
-              c2.strokeStyle = f; c2.lineWidth = Math.max(0.5, num(c[6]) || 1); c2.lineCap = "round";
-              c2.beginPath(); c2.moveTo(num(c[1]), num(c[2])); c2.lineTo(num(c[3]), num(c[4])); c2.stroke();
-            } else if (c[0] === "text" && (f = col(c[4]))) {
-              c2.fillStyle = f; c2.font = "700 " + Math.max(4, num(c[5]) || 10) + "px ui-sans-serif,system-ui,sans-serif";
-              c2.textAlign = { left: "left", right: "right" }[c[6]] || "center"; c2.textBaseline = "middle";
-              c2.fillText(String(c[3]).slice(0, 60), num(c[1]), num(c[2]));
-            }
-          });
+          (Array.isArray(list) ? list : []).slice(0, 4000).forEach(one);
         };
+        var col = function (v) { v = String(v || ""); return TOKENS[v] ? tok[v] : /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v) ? v : ""; };
+        var one = function (c) {
+          if (!Array.isArray(c)) return;
+          var f;
+          if (c[0] === "rect" && (f = col(c[5]))) {
+            c2.fillStyle = f;
+            if (c[6] && c2.roundRect) { c2.beginPath(); c2.roundRect(num(c[1]), num(c[2]), Math.max(0, num(c[3])), Math.max(0, num(c[4])), num(c[6])); c2.fill(); }
+            else c2.fillRect(num(c[1]), num(c[2]), Math.max(0, num(c[3])), Math.max(0, num(c[4])));
+          } else if (c[0] === "circle" && (f = col(c[4]))) {
+            c2.fillStyle = f; c2.beginPath(); c2.arc(num(c[1]), num(c[2]), Math.max(0, num(c[3])), 0, Math.PI * 2); c2.fill();
+          } else if (c[0] === "poly" && (f = col(c[1])) && c.length >= 8) {
+            c2.fillStyle = f; c2.beginPath(); c2.moveTo(num(c[2]), num(c[3]));
+            for (var i = 4; i + 1 < c.length; i += 2) c2.lineTo(num(c[i]), num(c[i + 1]));
+            c2.closePath(); c2.fill();
+          } else if (c[0] === "line" && (f = col(c[5]))) {
+            c2.strokeStyle = f; c2.lineWidth = Math.max(0.5, num(c[6]) || 1); c2.lineCap = "round";
+            c2.beginPath(); c2.moveTo(num(c[1]), num(c[2])); c2.lineTo(num(c[3]), num(c[4])); c2.stroke();
+          } else if (c[0] === "text" && (f = col(c[4]))) {
+            c2.fillStyle = f; c2.font = "700 " + Math.max(4, num(c[5]) || 10) + "px ui-sans-serif,system-ui,sans-serif";
+            c2.textAlign = { left: "left", right: "right" }[c[6]] || "center"; c2.textBaseline = "middle";
+            c2.fillText(String(c[3]).slice(0, 60), num(c[1]), num(c[2]));
+          } else if (extra) extra(c, c[0] === "three" ? ++views : 0);
+        };
+        var extra = more ? more({ c2: c2, dpr: dpr, col: col, num: num, one: one }) : null;
         var rand = seeded((Date.now() ^ (Math.random() * 4294967296)) >>> 0);
         var gs;
         var key = "best_" + sc.id;
@@ -913,7 +945,7 @@
           var t0 = Date.now();
           try {
             while (me.acc >= STEP && n < 5) {
-              gs = g.step(gs, { left: held.left, right: held.right, up: held.up, down: held.down, a: held.a, hit: { left: hit.left, right: hit.right, up: hit.up, down: hit.down, a: hit.a } }, rand) || gs;
+              gs = g.step(gs, { left: held.left, right: held.right, up: held.up, down: held.down, a: held.a, back: false, typed: "", pointer: { x: 0, y: 0, down: false, hit: false, up: false, fromX: 0, fromY: 0 }, hit: { left: hit.left, right: hit.right, up: hit.up, down: hit.down, a: hit.a, back: false } }, rand) || gs;
               hit.left = hit.right = hit.up = hit.down = hit.a = false;
               me.acc -= STEP;
               n++;
@@ -992,14 +1024,7 @@
         return draw();
       }
       if (t.hasAttribute("data-act-ui")) {
-        t.getAttribute("data-act-ui").split(";").forEach(function (pair) {
-          var i = pair.indexOf(":");
-          if (i < 1) return;
-          var k = pair.slice(0, i);
-          var v = pair.slice(i + 1);
-          if (v === "") delete st.ui[k];
-          else st.ui[k] = v === "{now}" ? String(Date.now()) : v;
-        });
+        keepUi(t.getAttribute("data-act-ui"));
       }
       if (t.hasAttribute("data-href")) { if (opts.open) opts.open(t.getAttribute("data-href")); return; }
       if (t.hasAttribute("data-ask")) { if (opts.ask) opts.ask(t.getAttribute("data-ask")); return; }
@@ -1032,7 +1057,7 @@
     });
 
     go(st.activity.start, false);
-    return { state: st, go: go, draw: draw };
+    return { state: st, go: go, draw: draw, front: front };
   }
 
   var api = { render: render, mount: mount, h: h, clean: clean, fill: fill, kinds: Object.keys(KINDS), seeded: seeded, shapesSvg: shapesSvg };

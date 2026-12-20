@@ -1,6 +1,6 @@
 # BizPlug Hospitality & Hotels
 
-Version 0.162.0. Room availability, rates and booking requests for hospitality & hotels businesses.
+Version 0.165.0. Room availability, rates and booking requests for hospitality & hotels businesses.
 
 - Main function: Room availability, rates and booking requests
 - MCP server URL: `https://mcp.bizplug.ai/plugin/hospitality` (streamable HTTP, no sign-in)
@@ -42,6 +42,9 @@ Version 0.162.0. Room availability, rates and booking requests for hospitality &
 
 ## Changes
 
+- **0.165.0** (20 December 2026): A tap on the banner at the top of every screen takes your customers back to your front page.
+- **0.164.0** (20 December 2026): Your banner can stay at the top of every screen of your card, not only above its menu.
+- **0.163.0** (20 December 2026): Games: the card can play real 3D games, with light, shadows and models.
 - **0.162.0** (20 December 2026): Newsletter brief: your latest issues as photo stories, with a pick for each kind of reader, a reading list built by swiping and your next deadline counted down.
 - **0.161.0** (20 December 2026): A tap on one of your services, where your card tells about your business, asks about that service in the chat.
 - **0.160.0** (20 December 2026): Vacation rentals: the first calendar shows no prices whenever you have more than one home, even when only one of them suits the guest's party.

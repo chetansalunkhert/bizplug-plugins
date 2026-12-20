@@ -13,7 +13,8 @@ function render(ctx) {
   const pic = (o) => (o.image ? '<img src="' + h(o.image) + '" alt="" loading="lazy">' : '<span class="lay-hotel-art" aria-hidden="true">' + o.icon + "</span>");
   const rule = '<span class="lay-hotel-rule" aria-hidden="true"><i></i><u></u><i></i></span>';
 
-  const opening = b.banner
+  // 0.164.0: a banner the card already shows at the top of every screen is not drawn again here.
+  const opening = b.bannerTop ? "" : b.banner
     ? '<div class="lay-hotel-open"><img src="' + h(b.banner) + '" alt=""></div>'
     : '<div class="lay-hotel-open lay-hotel-plain" aria-hidden="true"><span>' + h(b.initials) + "</span></div>";
   const crest = b.logo

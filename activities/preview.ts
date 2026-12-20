@@ -23,7 +23,7 @@ const all = process.argv.includes("--all");
 (async () => {
   const a = load(folder);
   if (!a.activity || !a.sample) throw new Error("activity.json and sample.json must both be valid JSON. Run check-activity.ts first.");
-  const { results, problems } = await walkProblems(folder, a.activity, a.sample, a.js, a.game);
+  const { results, problems } = await walkProblems(folder, a.activity, a.sample, a.js, a.game, a.files);
   if (problems.length) console.error(problems.map((p) => "! " + p).join("\n"));
   const fixed = (screen: string) => ({ screen, results: { ...results, _card: { seconds: 27, exact: "27.1" } } });
   const cover = a.activity.cover || a.activity.start;

@@ -54,7 +54,7 @@ import { brand } from "@/lib/brand";
 import { siteConfig, siteOrigins } from "@/lib/seo";
 import { CARD_IMAGE_ORIGINS } from "@/lib/profile-store";
 import { LAYOUT_PACKAGES, type LayoutPackage } from "@/lib/layouts.generated";
-import { ACTIVITY_RUNTIME_CSS, ACTIVITY_RUNTIME_JS, BUILT_ACTIVITIES, GAME_KIT_JS } from "@/lib/activities.generated";
+import { ACTIVITY_RUNTIME_CSS, ACTIVITY_RUNTIME_JS, BUILT_ACTIVITIES, GAME_3D_JS, GAME_KIT_3D_JS, GAME_KIT_JS } from "@/lib/activities.generated";
 
 export const PLUGIN_WIDGET_MIME = "text/html+skybridge";
 /** The same card for an MCP Apps host (Claude), from plugin version 0.23.0. */
@@ -269,6 +269,7 @@ body:has(:is(.player iframe,.act-stage iframe,.act-stage video)) [class*="lay-"]
 #app>.fsbar:first-child,.pane.l>.fsbar:first-child{margin-top:0}.fsbar .link{font-size:12.5px}
 #app.is-split{height:100vh;box-sizing:border-box;display:flex;flex-direction:column}
 .faq .bl[hidden]{display:none}
+button.btop{display:block;width:calc(100% + 36px);margin:-18px -18px 14px;padding:0;border:0;background:none;cursor:pointer}button.btop:focus-visible{outline:3px solid var(--a1);outline-offset:-3px}.btop .banner{aspect-ratio:auto;height:auto;max-height:260px}button.btop .banner{width:100%;margin:0}#app.is-split .btop{flex:none;width:100%;margin:0 0 14px;text-align:center}#app.is-split .btop .banner{display:inline-block;vertical-align:top;width:auto;max-width:100%;max-height:min(180px,24vh);margin:0;border:0;border-radius:14px}
 .split{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
 .split .pane{min-height:0;overflow:auto;padding-bottom:18px}.split .pane.r{border-left:1px solid var(--line);padding-left:20px}
 .split .pane.l .grid{grid-template-columns:1fr 1fr}.split .banner{width:100%;margin:0 0 14px;border-radius:14px;max-height:160px;aspect-ratio:auto;object-fit:cover}
@@ -814,7 +815,7 @@ function translateCard(root) {
 function setLang(code) {
   state.lang = code; state.langAsked = true; save();
   if (!inCard()) { render(); return; }
-  state.hist = []; state.data = {}; state.view = "menu";
+  state.hist = []; state.data = {}; state.home = null; state.view = "menu";
   run("show_menu", {}, "");
 }
 
@@ -836,7 +837,8 @@ function receive(sc) {
   if (sc.view === "menu" || !sc.view) {
     if (state.view === "loading") state.view = "menu";
     // 0.162.0: the card opens on the business's own activity (plugin-mcp.ts homeActivity) until the customer went to the menu.
-    if (sc.home && state.view === "menu" && !state.homeLeft && inCard()) { state.data.activity = Object.assign({}, sc.home, { key: sc.home.id + ":" + Date.now() }); state.view = "activity"; state.hist = []; }
+    if (sc.home && !state.home) state.home = Object.assign({}, sc.home, { key: sc.home.id + ":" + Date.now() });
+    if (sc.home && state.view === "menu" && !state.homeLeft && inCard()) { state.data.activity = state.home; state.view = "activity"; state.hist = []; }
   }
   else {
     state.data[sc.view] = sc[sc.view];
@@ -939,8 +941,12 @@ __LAYOUTS__
 const ACT_SCREENS = {};
 // 0.127.0: each game's game.js, wrapped the same way: game(ctx) returns pure functions; the runtime runs the loop.
 const ACT_GAMES = {};
+// 0.163.0: a 3D game's data and pictures, only in the card of a plugin that has one.
+const ACT_FILES = {};
 __ACTIVITIES__
 let actMount = null;
+// The front page's own activity (state.home) keeps its element while another activity is open.
+let homeMount = null;
 function activityView() {
   const a = state.data.activity;
   if (!a || !a.def) return '<div class="empty">This activity is not available.</div>';
@@ -951,16 +957,18 @@ function mountActivity() {
   const host = document.getElementById("act-host");
   const a = state.data.activity;
   if (!host || !a || !a.def || !window.BizPlugActivity) return;
+  if (homeMount && homeMount.key === a.key) actMount = homeMount;
   if (!actMount || actMount.key !== a.key) {
     const el = document.createElement("div");
     el.className = "actbox";
     const theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
-    window.BizPlugActivity.mount(el, {
+    const api = window.BizPlugActivity.mount(el, {
       activity: a.def,
       business: a.business || { name: p().businessName || "" },
       mode: theme,
       custom: ACT_SCREENS[a.id] || null,
       game: ACT_GAMES[a.id] || null,
+      files: ACT_FILES[a.id] || {},
       call: async (tool, args) => {
         try {
           const sc = pickStructured(await oa().callTool("activity_step", { activity: a.id, tool, input: args || {} }));
@@ -972,7 +980,8 @@ function mountActivity() {
       open: (href) => openLink(href),
       ask: (text) => ask(text),
     });
-    actMount = { key: a.key, el };
+    actMount = { key: a.key, el, api };
+    if (state.home && state.home.key === a.key) homeMount = actMount;
   }
   if (actMount.el.parentNode !== host) host.appendChild(actMount.el);
 }
@@ -1424,6 +1433,26 @@ function decorTop(ownHead) {
 }
 const decorMid = () => (decor() ? decorBand(decor().divider, "mid") : "");
 const decorBottom = () => (decor() ? decorBand(decor().footer, "bot") : "");
+// 0.164.0 (bannerTop): the business's banner as one strip across the top of every screen, above both halves in full
+// screen. It stands in for the banner above the menu, so a layout gets none to draw (layoutCtx).
+// 0.165.0 (bannerHome): a tap on it opens the front page.
+const topPicture = () => {
+  if (!state.plugin || !p().bannerTop || !p().banner) return "";
+  const img = '<img class="banner" src="' + esc(p().banner) + '" alt="' + esc(p().title || "") + '">';
+  return p().bannerHome ? '<button class="btop" data-act="front" aria-label="' + esc(tr("Front page")) + '">' + img + "</button>" : '<div class="btop">' + img + "</div>";
+};
+// The front page: the activity the card opens on, as the customer left it (kept stories stay), else the menu. A card that
+// opened on another answer has no activity yet, so it asks for the menu, which brings it.
+function goFront() {
+  state.error = ""; state.ev = ""; state.efly = ""; state.hist = []; state.going = true;
+  window.scrollTo(0, 0);
+  if (state.home) {
+    state.data.activity = state.home; state.view = "activity"; state.homeLeft = false;
+    if (homeMount && homeMount.key === state.home.key) homeMount.api.front();
+    render();
+  } else if (p().bannerHome === "activity" && inCard()) { state.view = "menu"; state.homeLeft = false; run("show_menu", {}, ""); }
+  else { state.view = "menu"; render(); }
+}
 function header() {
   const d = p();
   // A business's card shows no BizPlug mark (BizPlug stays in the contact bar); the industry-wide one does.
@@ -1431,7 +1460,7 @@ function header() {
   const mark = !d.bound ? MARK : d.logo && d.logoWide ? '<span class="wm"><img src="' + esc(d.logo) + '" alt="' + esc(d.title || "") + '" data-fallback="store"></span>' : d.logo ? '<span class="ic logo"><img src="' + esc(d.logo) + '" alt="' + esc(d.title || "") + '" data-fallback="store"' + (/[?&]c=1/.test(d.logo) ? ' crossorigin="anonymous" data-fit' : "") + '></span>' : '<span class="ic">' + icon("store") + "</span>";
   // 0.21.0: the business's own picture above the menu, from BizPlug's site (card-banner.ts); removed if it fails to load (render).
   // In full screen the menu stays on the left while a screen is open on the right, so the banner stays with it.
-  const banner = d.banner && (state.view === "menu" || splitOn()) ? '<img class="banner" src="' + esc(d.banner) + '" alt="' + esc(d.title || "") + '">' : "";
+  const banner = d.banner && !d.bannerTop && (state.view === "menu" || splitOn()) ? '<img class="banner" src="' + esc(d.banner) + '" alt="' + esc(d.title || "") + '">' : "";
   return banner + '<div class="glow"></div><div class="head">' + mark + '<div><div class="t">' + esc(d.title || "Plugin") + '</div><div class="s">' + esc(d.subtitle) + "</div></div></div>";
 }
 // 0.75.0: the business's notices under its name (card-notices.ts), each closed with its ✕ and kept closed in this chat.
@@ -1476,7 +1505,7 @@ function layoutCtx() {
   const opts = state.options.filter((o) => !o.hidden);
   const c = d.contact || {};
   return {
-    business: { name: name, subtitle: d.subtitle || "", logo: d.logo || null, logoWide: Boolean(d.logoWide), banner: d.banner || null, initials: name.split(/\s+/).filter((w) => /^[A-Z0-9]/.test(w)).slice(0, 3).map((w) => w[0]).join("") || name.slice(0, 2).toUpperCase(), engine: d.engine || "", span: d.span || "" },
+    business: { name: name, subtitle: d.subtitle || "", logo: d.logo || null, logoWide: Boolean(d.logoWide), banner: d.bannerTop ? null : d.banner || null, bannerTop: Boolean(d.bannerTop && d.banner), initials: name.split(/\s+/).filter((w) => /^[A-Z0-9]/.test(w)).slice(0, 3).map((w) => w[0]).join("") || name.slice(0, 2).toUpperCase(), engine: d.engine || "", span: d.span || "" },
     options: opts.map((o, i) => ({ index: state.options.indexOf(o), kind: o.kind, title: o.title, short: shortOf(o), description: o.description || "", example: o.example || "", icon: layoutIcon(o), image: (d.pictures || {})[o.key ? o.kind + ":" + o.key : o.kind] || null, start: i === 0 })),
     contact: c.whatsapp || c.email ? { title: c.title || "", description: c.description || "", whatsapp: c.whatsapp || null, email: c.email || null } : null,
     // The business's own buttons (WhatsApp, booking pages and the like) and, for an event guide, its facts and days.
@@ -4288,11 +4317,11 @@ function render() {
     const right = opened ? '<div class="epane">' + evSheet(opened) + "</div>" : evHome() && (state.view === "menu" || state.view === "events") ? '<div class="splithint"><b>Choose an event on the left</b><span>Its details open here. Questions you send to ' + esc(AI()) + " are answered in the chat beside the card.</span></div>" : state.view === "menu"
       ? '<div class="splithint"><b>Choose something on the left</b><span>It opens here, with its details. Questions you send to ' + esc(AI()) + " are answered in the chat beside the card.</span></div>"
       : body;
-    app.innerHTML = decorTop(menuHead) + '<div class="split"><div class="pane l">' + left + '</div><div class="pane r">' + right + "</div></div>" + decorBottom();
+    app.innerHTML = topPicture() + decorTop(menuHead) + '<div class="split"><div class="pane l">' + left + '</div><div class="pane r">' + right + "</div></div>" + decorBottom();
     app.classList.add("is-split");
   } else {
     app.classList.remove("is-split");
-    app.innerHTML = decorTop(ownHead) + (ownHead ? "" : header() + decorMid()) + reminderBar() + noticeBar() + fullBar() + langBar() + menuStatus + body + (state.view === "menu" || homeNow ? menuEvents() + cardFooter() + contactBar() : "") + decorBottom();
+    app.innerHTML = topPicture() + decorTop(ownHead) + (ownHead ? "" : header() + decorMid()) + reminderBar() + noticeBar() + fullBar() + langBar() + menuStatus + body + (state.view === "menu" || homeNow ? menuEvents() + cardFooter() + contactBar() : "") + decorBottom();
   }
   // A side panel opens level with what was tapped when the card is taller than the screen (inline in ChatGPT the
   // card's frame is as tall as the card, so a panel pinned to its top could open far above what the customer sees).
@@ -4628,6 +4657,7 @@ function render() {
   app.querySelectorAll("img[data-soc-img]").forEach((img) => img.addEventListener("error", () => img.remove(), { once: true }));
   // ---- Browsing (version 0.4.0) ----
   on('[data-act="back"]', () => goBack());
+  on('[data-act="front"]', () => goFront());
   on("[data-cat]", (b) => { state.f.q = ""; run(lookup && lookup.tool, clean({ category: b.dataset.cat }), b.dataset.cat ? "Show me " + b.dataset.cat + ", with prices." : "Show me what you offer, with prices."); });
   on('[data-act="find"]', () => run(lookup && lookup.tool, clean({ query: v("q") }), v("q") ? "Do you have " + v("q") + ", and how much is it?" : "Show me what you offer, with prices."));
   on("[data-item]", (b) => { state.sel = b.dataset.item; state.view = "item"; state.error = ""; render(); });
@@ -4937,12 +4967,15 @@ if (!window.openai && window.parent !== window) {
  * The card's HTML with a set of layout packages: the built-in ones (layouts.generated.ts) and those the team added
  * in /admin/portal (card-layouts-store.ts, checked with layout-check.ts before they get here). Each package runs in
  * its own function scope; layout-check.ts kept page access, events and timers out of it.
+ *
+ * 0.163.0: `games3d` is the card of a plugin with a 3D game switched on (GAMES_3D). It has GamezPlug's kit 2.6 in place of
+ * 2.1, the painter for it, and the 3D games with their data and pictures. The card of every other plugin has none of it.
  */
-function buildCard(packages: LayoutPackage[]): string {
+function buildCard(packages: LayoutPackage[], games3d = false): string {
   const code = packages.map((l) => `LAYOUTS[${JSON.stringify(l.meta.id)}] = (function () {\n"use strict";\n${l.js}\nreturn { render: render, own: ${l.meta.ownHeader ? "true" : "false"}, foot: ${l.meta.ownFooter ? "true" : "false"}, inner: ${l.meta.inner ? "true" : "false"} };\n})();`).join("\n");
   // 0.122.0: the kit's runtime, then each activity's screen.js as a function of its own, strict, with nothing of the card in reach.
   // 0.139.0: GamezPlug's game kit first (pure helpers, no page access), which the runtime hands to every game as ctx.kit.
-  const acts = `${GAME_KIT_JS}\n${ACTIVITY_RUNTIME_JS}\n` + BUILT_ACTIVITIES.filter((b) => b.js).map((b) => `ACT_SCREENS[${JSON.stringify(b.activity.id)}] = (function () {\n"use strict";\n${b.js}\nreturn render;\n})();`).join("\n") + "\n" + BUILT_ACTIVITIES.filter((b) => b.game).map((b) => `ACT_GAMES[${JSON.stringify(b.activity.id)}] = (function () {\n"use strict";\n${b.game}\nreturn game;\n})();`).join("\n");
+  const acts = `${games3d ? `${GAME_KIT_3D_JS}\n${GAME_3D_JS}` : GAME_KIT_JS}\n${ACTIVITY_RUNTIME_JS}\n` + BUILT_ACTIVITIES.filter((b) => b.js).map((b) => `ACT_SCREENS[${JSON.stringify(b.activity.id)}] = (function () {\n"use strict";\n${b.js}\nreturn render;\n})();`).join("\n") + "\n" + BUILT_ACTIVITIES.filter((b) => b.game && (games3d || !b.files)).map((b) => `${b.files ? `ACT_FILES[${JSON.stringify(b.activity.id)}] = ${JSON.stringify(b.files)};\n` : ""}ACT_GAMES[${JSON.stringify(b.activity.id)}] = (function () {\n"use strict";\n${b.game}\nreturn game;\n})();`).join("\n");
   const script = SCRIPT_SRC.replace("__LAYOUTS__", () => code).replace("__ACTIVITIES__", () => acts).replace("__ICONS__", JSON.stringify(ICONS)).replace("__MARK__", JSON.stringify(MARK)).replace("__MAIL__", JSON.stringify(`${siteConfig.url}/connect/email`)).replace("__UI_LANG__", () => JSON.stringify(CARD_UI)).replace("__BUILD__", () => JSON.stringify(BUILD));
   // 0.31.0: the layouts' own styles, each scoped under .lay-<id> (layout-check.ts), after the card's. A style
   // closing tag in a layout's CSS would end the style element, so it is taken out.
@@ -4955,8 +4988,18 @@ const uriOf = (html: string) => `ui://bizplug/plugin-${createHash("sha256").upda
 
 let PLUGIN_HTML = buildCard(LAYOUT_PACKAGES);
 let extraKey = "";
+let inUse = LAYOUT_PACKAGES;
+/** 0.163.0: the 3D games' card and its address, built when a plugin first asks for it, with the same layouts. */
+let card3d: { html: string; uri: string } | null = null;
+const games3dCard = () => {
+  if (!card3d) {
+    const html = buildCard(inUse, true);
+    card3d = { html, uri: uriOf(html) };
+  }
+  return card3d;
+};
 
-export const pluginWidgetHtml = () => PLUGIN_HTML;
+export const pluginWidgetHtml = (frames: Frames = false) => (hasGames3d(frames) ? games3dCard().html : PLUGIN_HTML);
 /**
  * Content-addressed: a changed card gets a new URI, so ChatGPT never shows a stale copy. It changes with a deploy
  * and when the layouts in use change (withLayouts); `let`, so importers read the current one.
@@ -4981,7 +5024,9 @@ export function withLayouts(packages: LayoutPackage[]): void {
   const key = createHash("sha256").update(JSON.stringify(packages)).digest("hex");
   if (key === extraKey) return;
   extraKey = key;
-  PLUGIN_HTML = buildCard(uniquePackages(packages));
+  inUse = uniquePackages(packages);
+  card3d = null;
+  PLUGIN_HTML = buildCard(inUse);
   PLUGIN_WIDGET_URI = uriOf(PLUGIN_HTML);
   PLUGIN_APP_URI = PLUGIN_WIDGET_URI.replace(/\.html$/, ".app.html");
 }
@@ -5019,17 +5064,24 @@ export type Frames = boolean | readonly string[];
  * card's address: a card that asks for it has its own address ("m"), and its resource says so (ui.permissions).
  */
 export const MICROPHONE = "permission:microphone";
+/**
+ * 0.163.0: not a permission but the card itself, in the same list because it too goes with the card's address: a plugin
+ * with a 3D game switched on reads the card that can play it ("g"; buildCard `games3d`). It frames nothing.
+ */
+export const GAMES_3D = "card:games-3d";
+const hasGames3d = (frames: Frames) => Array.isArray(frames) && frames.includes(GAMES_3D);
 const asksMic = (frames: Frames) => Array.isArray(frames) && frames.includes(MICROPHONE);
 const permissions = (frames: Frames) => (asksMic(frames) ? { permissions: { microphone: {} } } : {});
-export const frameOrigins = (frames: Frames = false): string[] => (frames === true ? [VIDEO_FRAME_ORIGIN] : frames ? [...new Set(frames)].filter((o) => o !== MICROPHONE) : []);
+export const frameOrigins = (frames: Frames = false): string[] => (frames === true ? [VIDEO_FRAME_ORIGIN] : frames ? [...new Set(frames)].filter((o) => o !== MICROPHONE && o !== GAMES_3D) : []);
 /** The part of the card's address that names what it may frame: "yt" for YouTube's player, "t" and a hash for tours. */
 function frameTag(frames: Frames): string {
   const all = frameOrigins(frames), rest = all.filter((o) => o !== VIDEO_FRAME_ORIGIN).sort();
   let h = 0x811c9dc5;
   for (const c of rest.join(" ")) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
-  return (asksMic(frames) ? "m" : "") + (all.includes(VIDEO_FRAME_ORIGIN) ? "yt" : "") + (rest.length ? "t" + h.toString(16).padStart(8, "0") : "");
+  return (hasGames3d(frames) ? "g" : "") + (asksMic(frames) ? "m" : "") + (all.includes(VIDEO_FRAME_ORIGIN) ? "yt" : "") + (rest.length ? "t" + h.toString(16).padStart(8, "0") : "");
 }
-export const pluginCardUri = (app = false, frames: Frames = false) => (app ? PLUGIN_APP_URI : PLUGIN_WIDGET_URI).replace(/^(ui:\/\/bizplug\/plugin-[0-9a-f]+)/, "$1" + frameTag(frames));
+const cardUri = (app: boolean, frames: Frames) => (hasGames3d(frames) ? (app ? games3dCard().uri.replace(/\.html$/, ".app.html") : games3dCard().uri) : app ? PLUGIN_APP_URI : PLUGIN_WIDGET_URI);
+export const pluginCardUri = (app = false, frames: Frames = false) => cardUri(app, frames).replace(/^(ui:\/\/bizplug\/plugin-[0-9a-f]+)/, "$1" + frameTag(frames));
 
 /** tools/list _meta for show_menu: the card it renders in. With `app`, the card for an MCP Apps host. */
 export const pluginCardToolMeta = (app = false, frames: Frames = false) => ({

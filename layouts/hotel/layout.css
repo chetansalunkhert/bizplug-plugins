@@ -10,6 +10,7 @@
 .lay-hotel .lay-hotel-name{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 8px 4px}
 .lay-hotel .lay-hotel-crest{width:64px;height:64px;margin-top:-32px;border-radius:50%;overflow:hidden;background:#fff;display:grid;place-items:center;box-shadow:0 0 0 1px var(--a1),0 0 0 5px var(--bg)}
 .lay-hotel .lay-hotel-crest img{object-fit:contain;padding:9px;box-sizing:border-box}
+.lay-hotel .lay-hotel-name:first-child .lay-hotel-crest{margin-top:6px}
 .lay-hotel .lay-hotel-mono{font-family:ui-serif,Georgia,serif;font-size:17px;letter-spacing:.08em;color:var(--ink);background:linear-gradient(135deg,var(--a1),var(--a2))}
 .lay-hotel h1{font-family:ui-serif,"New York","Iowan Old Style",Palatino,Georgia,"Times New Roman",serif;font-weight:500;font-size:27px;line-height:1.15;letter-spacing:.06em;text-transform:uppercase;margin-top:6px}
 .lay-hotel .lay-hotel-name p{font-family:ui-serif,"Iowan Old Style",Palatino,Georgia,serif;font-style:italic;font-size:14.5px;color:var(--muted)}
