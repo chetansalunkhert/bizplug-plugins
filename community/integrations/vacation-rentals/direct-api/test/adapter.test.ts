@@ -4,8 +4,8 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { payloadOf, verifyJws, type Jwk } from "../../../kit/src/index.ts";
-import { bookingPage } from "../src/app.ts";
+import { payloadOf, verifyJws, type FetchLike, type Jwk } from "../../../kit/src/index.ts";
+import { bookingPage, type Pacing } from "../src/app.ts";
 import { reservedStays } from "../src/client.ts";
 import { API, BASE, KEY, NOW, STAY, fakeHost, makeApp } from "./helpers.ts";
 
@@ -407,4 +407,281 @@ test("the booking page: the home's page with the WP Booking System date paramete
     "https://casa-azul.example/homes/villa-azul/?wpbs-start-month=2&wpbs-start-year=2027&wpbs-selection-start=2027-02-07&wpbs-selection-end=2027-02-10&guests=6",
   );
   assert.equal(bookingPage("http://casa-azul.example/homes/villa-azul/", { check_in: "2027-02-07", check_out: "2027-02-10", adults: 1, children: 0 }), null);
+});
+
+// ---- a slow or failing booking system: the adapter works from what the system last said ----
+
+/** The adapter's waits, short enough to test: a caller gives up after 80 ms; a copy is fresh for two minutes and good for an hour. */
+const QUICK: Partial<Pacing> = { waitMs: 80, freshWaitMs: 80, connectMs: 2_000, patientMs: 5_000, budgetMs: 5_000, listingMs: 10 * 60_000, freshMs: 2 * 60_000, goodMs: 60 * 60_000, restMs: 30_000 };
+const sleep = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
+/** The stand-in, able to answer late (`mood.delay` milliseconds) or not at all (`mood.down`). */
+function moodyHost(now: () => number) {
+  const base = fakeHost({ now });
+  const mood = { delay: 0, down: false };
+  const fetch: FetchLike = async (url, init) => {
+    if (mood.down) return new Response("down", { status: 500 });
+    if (mood.delay) await sleep(mood.delay);
+    return base.fetch(url, init);
+  };
+  return { ...base, fetch, mood };
+}
+const CAL = "/v1/calendar?unit=1&from=2027-04-19&to=2027-04-24";
+async function nightsOf(app: App, token: string) {
+  const r = await app.bizplug.call("GET", CAL, { token });
+  return { status: r.status, text: r.text, nights: (r.json.days ?? []).map((d: { available: boolean }) => (d.available ? "open" : "taken")).join(" ") };
+}
+
+test("a slow system: a question the adapter has no copy for waits a little and fails; the next is answered from the copy", async () => {
+  const host = moodyHost(() => NOW);
+  host.mood.delay = 150;
+  const app = makeApp({ host, pacing: QUICK });
+  const token = await app.connect();
+  const first = await nightsOf(app, token);
+  assert.deepEqual([first.status, /did not answer in time/.test(first.text)], [503, true], "the rates and the dates were not read yet");
+  await app.quiet();
+  const asked = app.host.calls.length;
+  const second = await nightsOf(app, token);
+  assert.equal(second.status, 200, second.text);
+  assert.equal(second.nights, "open taken taken taken open open");
+  assert.equal((await nightsOf(app, token)).status, 200, "the same month again");
+  assert.equal(app.host.calls.length, asked, "answered from the copies, without asking the system");
+  // Another home: its rates and dates were never read, so the first question waits and fails, and the next is answered.
+  const other = "/v1/calendar?unit=30&from=2027-04-19&to=2027-04-24";
+  assert.equal((await app.bizplug.call("GET", other, { token })).status, 503);
+  await app.quiet();
+  assert.equal((await app.bizplug.call("GET", other, { token })).status, 200);
+});
+
+test("an older copy is read again: a system that answers as usual gives the fresh answer, a slow one the copy meanwhile", async () => {
+  const host = moodyHost(() => NOW);
+  const app = makeApp({ host, pacing: QUICK });
+  const token = await app.connect();
+  assert.equal((await nightsOf(app, token)).nights, "open taken taken taken open open");
+  // Three minutes later a reservation was cancelled. The system answers at once, so the question waits for that.
+  app.time.advance(3 * 60_000);
+  host.reserved.set(1, []);
+  assert.equal((await nightsOf(app, token)).nights, "open open open open open open", "the fresh answer");
+  // A new reservation, and now the system is slow: the copy is served at once, and the read goes on behind the question.
+  app.time.advance(3 * 60_000);
+  host.mood.delay = 150;
+  host.reserved.set(1, [{ start: "2027-04-19", end: "2027-04-21" }]);
+  assert.equal((await nightsOf(app, token)).nights, "open open open open open open", "the copy, three minutes old, rather than no answer");
+  await app.quiet();
+  assert.equal((await nightsOf(app, token)).nights, "taken taken open open open open", "what the system says now");
+  // A quote is never kept: the website's total is asked for each time.
+  host.mood.delay = 0;
+  const stay = { ...STAY, check_in: "2027-04-22", check_out: "2027-04-26" };
+  assert.equal((await quoteFor(app, token, stay)).answer.state, "quoteable");
+  assert.equal((await quoteFor(app, token, stay)).answer.state, "quoteable");
+  assert.equal(app.host.to("/quote").length, 2, "asked again for the same stay");
+});
+
+test("a system that stops answering: its last good answer serves for an hour, then the adapter fails, and the Test button says so", async () => {
+  const host = moodyHost(() => NOW);
+  const app = makeApp({ host, pacing: { ...QUICK, goodMs: 30 * 60_000 } });
+  const token = await app.connect();
+  assert.equal((await nightsOf(app, token)).status, 200);
+  host.mood.down = true;
+  app.time.advance(3 * 60_000);
+  const kept = await nightsOf(app, token);
+  assert.equal(kept.status, 200, kept.text);
+  assert.equal(kept.nights, "open taken taken taken open open", "the last good answer, while the system is down");
+  await app.quiet();
+  const asked = app.host.calls.length;
+  assert.equal((await nightsOf(app, token)).status, 200);
+  assert.equal(app.host.calls.length, asked, "a system that just failed is left alone for a while");
+  // The Test button asks again and reports what it found. Asked again at once, it says how long the system has been silent.
+  app.time.advance(2 * 60_000);
+  const test = await app.bizplug.call("GET", "/v1/status", { token });
+  assert.deepEqual([test.status, test.json.error.code], [503, "upstream_unavailable"]);
+  const again = await app.bizplug.call("GET", "/v1/status", { token });
+  assert.equal(again.status, 200);
+  assert.match(again.json.label, /2 homes.*; not answering for 2 minutes, showing what it said then/);
+  // Half an hour after the system stopped, nothing older is served: the plugin falls back to what the host published.
+  app.time.advance(30 * 60_000);
+  const gone = await app.bizplug.call("GET", CAL, { token });
+  assert.deepEqual([gone.status, gone.json.error.code], [503, "upstream_unavailable"]);
+  // Back again: the first question waits for the read, and everything is as it was.
+  host.mood.down = false;
+  const back = await nightsOf(app, token);
+  assert.equal(back.status, 200, back.text);
+  assert.equal(back.nights, "open taken taken taken open open");
+});
+
+test("a refused key is never papered over with an older answer", async () => {
+  const host = moodyHost(() => NOW);
+  const app = makeApp({ host, pacing: QUICK });
+  const token = await app.connect();
+  assert.equal((await nightsOf(app, token)).status, 200);
+  app.host.revoke(KEY);
+  app.time.advance(3 * 60_000);
+  const cal = await app.bizplug.call("GET", CAL, { token });
+  assert.deepEqual([cal.status, cal.json.error.code], [401, "unauthorized"], "the rates need the key, and its refusal is shown");
+  await app.quiet();
+  // The dates need no key, but every copy of a system whose key was refused is gone: the next call says it again.
+  const units = await app.bizplug.call("GET", "/v1/units", { token });
+  assert.deepEqual([units.status, units.json.error.code], [401, "unauthorized"]);
+});
+
+// ---- what a review of the copies found ----
+
+/** A promise and the function that ends it: a call held until the test lets it go. */
+function held() {
+  let release = () => {};
+  const until = new Promise<void>((ok) => (release = ok));
+  return { until, release };
+}
+const monthOf = (m: number) => `/v1/calendar?unit=1&from=2027-${String(m).padStart(2, "0")}-01&to=2027-${String(m).padStart(2, "0")}-28`;
+
+test("a system that hangs keeps no other business waiting: each has its own eight places", async () => {
+  const hang = held();
+  const stuck = makeApp({ pacing: QUICK, host: fakeHost({ now: () => NOW, on: async (c) => (/rates|ecbo/.test(c.path) ? (await hang.until, undefined) : undefined) }) });
+  const base = fakeHost({ now: () => NOW });
+  const OTHER = "https://api.garden.example/api";
+  const well = makeApp({ pacing: QUICK, host: { ...base, fetch: (url, init) => base.fetch(url.replace(OTHER, API), init) } });
+  const stuckToken = await stuck.connect();
+  const token = await well.connect({ api_base: OTHER });
+  const asked = await Promise.all(Array.from({ length: 10 }, (_, i) => stuck.bizplug.call("GET", monthOf(i + 1), { token: stuckToken })));
+  assert.ok(asked.every((r) => r.status === 503));
+  assert.equal((await nightsOf(well, token)).status, 200);
+  assert.equal((await quoteFor(well, token)).answer.state, "quoteable");
+  hang.release();
+  await stuck.quiet();
+});
+
+test("a quote goes before the reads that wait for a place", async () => {
+  const host = moodyHost(() => NOW);
+  const app = makeApp({ host, pacing: QUICK });
+  const token = await app.connect();
+  assert.equal((await nightsOf(app, token)).status, 200);
+  host.mood.delay = 40;
+  const months = Array.from({ length: 10 }, (_, i) => [monthOf(i + 1), monthOf(i + 1).replace("unit=1", "unit=30")]).flat();
+  const asked = months.map((m) => app.bizplug.call("GET", m, { token }));
+  await sleep(10);
+  assert.equal((await quoteFor(app, token)).answer.state, "quoteable");
+  await Promise.all(asked);
+  await app.quiet();
+  const order = host.calls.map((c) => c.path.replace("/api", ""));
+  assert.ok(order.length - order.indexOf("/quote") > 5, `the quote was asked for before the last reads (${order.join(" ")})`);
+});
+
+test("a quote stays inside its budget, and older homes and dates do not take the time its total needs", async () => {
+  let slow = false;
+  let never = false;
+  const hang = held();
+  const host = fakeHost({
+    now: () => NOW,
+    on: async (c) => {
+      if (slow && !c.path.endsWith("/quote")) await sleep(350);
+      if (slow && c.path.endsWith("/quote")) await sleep(60);
+      if (never && c.path.endsWith("/quote")) await hang.until;
+      return undefined;
+    },
+  });
+  const app = makeApp({ host, pacing: { ...QUICK, waitMs: 300, freshWaitMs: 300, quoteFreshWaitMs: 40, budgetMs: 400 } });
+  const token = await app.connect();
+  assert.equal((await nightsOf(app, token)).status, 200);
+  app.time.advance(11 * 60_000);
+  slow = true;
+  assert.equal((await quoteFor(app, token)).answer.state, "quoteable", "every call was answered, so there is a quote");
+  await app.quiet();
+  // A total that does not come ends with the adapter's own words, in time, and not with the kit's cut-off.
+  slow = false;
+  never = true;
+  const t0 = Date.now();
+  const q = await app.bizplug.call("POST", "/v1/quote", { token, body: STAY });
+  const took = Date.now() - t0;
+  assert.deepEqual([q.status, q.json.error.message], [503, "The booking system did not answer in time."]);
+  assert.ok(took < 800, `answered in ${took} ms`);
+  hang.release();
+});
+
+test("a refused key takes only what was read with it: another connection to the same system keeps its copies", async () => {
+  const app = makeApp({ pacing: QUICK, host: fakeHost({ now: () => NOW, keys: [KEY, "host-key-other"] }) });
+  const token = await app.connect();
+  const other = await app.connect({ api_key: "host-key-other" });
+  assert.equal((await nightsOf(app, token)).status, 200);
+  const asked = () => app.host.calls.filter((c) => c.query.get("apikey") === KEY || c.path.includes("/ecbo/")).length;
+  const before = asked();
+  // A key mistyped in the portal.
+  assert.equal((await app.bizplug.call("POST", "/v1/connect", { body: { fields: { api_base: API, api_key: "mistyped" } } })).status, 400);
+  assert.equal((await nightsOf(app, token)).status, 200);
+  assert.equal(asked(), before, "served from its copies");
+  // The other connection's key is withdrawn. It is refused, also for a month the first connection has a copy of.
+  app.host.revoke("host-key-other");
+  assert.equal((await app.bizplug.call("GET", CAL, { token: other })).status, 401);
+  await app.quiet();
+  const now = asked();
+  assert.equal((await nightsOf(app, token)).status, 200);
+  assert.equal(asked(), now, "still served from its copies");
+});
+
+test("the Test button counts from the first failure, whatever the reserved dates do, and tells when only they fail", async () => {
+  let down = /^$/;
+  const host = fakeHost({ now: () => NOW, on: (c) => (down.test(c.path) ? new Response("down", { status: 500 }) : undefined) });
+  const app = makeApp({ host, pacing: QUICK });
+  const token = await app.connect();
+  const label = async () => {
+    await app.bizplug.call("GET", "/v1/status", { token });
+    const r = await app.bizplug.call("GET", "/v1/status", { token });
+    assert.equal(r.status, 200, r.text);
+    return r.json.label as string;
+  };
+  await nightsOf(app, token);
+  down = /listings|rates|quote/;
+  app.time.advance(3 * 60_000);
+  await nightsOf(app, token);
+  app.time.advance(3 * 60_000);
+  await nightsOf(app, token);
+  assert.match(await label(), /left out; not answering for 3 minutes/, "the dates answered meanwhile");
+  down = /ecbo/;
+  app.time.advance(3 * 60_000);
+  await nightsOf(app, token);
+  app.time.advance(3 * 60_000);
+  await nightsOf(app, token);
+  assert.match(await label(), /left out; reserved dates not answering for 3 minutes, showing what it said then$/);
+  down = /^$/;
+  app.time.advance(3 * 60_000);
+  await nightsOf(app, token);
+  assert.equal(await label(), "Own booking system: 2 homes, 2 left out");
+});
+
+test("a read nobody waits for any more, failing late, does not say that a system that answered since is silent", async () => {
+  const hang = held();
+  let homes: "ok" | "held" | "down" = "ok";
+  const host = fakeHost({
+    now: () => NOW,
+    on: async (c) => {
+      if (!c.path.endsWith("/listings") || homes === "ok") return undefined;
+      if (homes === "held") await hang.until;
+      return new Response("down", { status: 500 });
+    },
+  });
+  const app = makeApp({ host, pacing: { ...QUICK, connectMs: 50 } });
+  const token = await app.connect();
+  homes = "held";
+  assert.equal((await app.bizplug.call("POST", "/v1/connect", { body: { fields: { api_base: API, api_key: KEY } } })).status, 400);
+  assert.equal((await nightsOf(app, token)).status, 200, "the system answers");
+  homes = "down";
+  hang.release();
+  await app.quiet();
+  assert.equal((await app.bizplug.call("GET", "/v1/status", { token })).json.label, "Own booking system: 2 homes, 2 left out");
+});
+
+test("an answer being read is not dropped to make room: the next question shares the read", async () => {
+  const hang = held();
+  const first = monthOf(1);
+  const host = fakeHost({ now: () => NOW, on: async (c) => (c.query.get("mindate") === "2027-01-01" ? (await hang.until, undefined) : undefined) });
+  const app = makeApp({ host, pacing: { ...QUICK, waitMs: 5_000 } });
+  const token = await app.connect();
+  const waiting = app.bizplug.call("GET", first, { token });
+  await sleep(5);
+  const day = (n: number) => new Date(Date.UTC(2027, 0, 2 + n)).toISOString().slice(0, 10);
+  const others = await Promise.all(Array.from({ length: 2_000 }, (_, n) => app.bizplug.call("GET", `/v1/calendar?unit=1&from=${day(n)}&to=${day(n)}`, { token })));
+  assert.ok(others.every((r) => r.status === 200));
+  const again = app.bizplug.call("GET", first, { token });
+  await sleep(5);
+  hang.release();
+  assert.deepEqual([(await waiting).status, (await again).status], [200, 200]);
+  assert.equal(host.calls.filter((c) => c.query.get("mindate") === "2027-01-01").length, 1);
 });

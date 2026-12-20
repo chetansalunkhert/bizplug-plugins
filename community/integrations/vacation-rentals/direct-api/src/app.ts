@@ -8,10 +8,14 @@
  * nothing is ever written to the host's system.
  *
  * Where each answer comes from:
- *   units     the listings call (read again every ten minutes)
+ *   units     the listings call (kept for ten minutes)
  *   calendar  the rates call for the price and minimum stay of each night, the reserved-dates feed for which nights
  *             are taken (the rates may have a row for every day, booked or not)
  *   quote     the quote call: the website's own total (rent, discount, cleaning, taxes), signed as it is
+ *
+ * What the system answered is kept in this process's memory (app.ts `copies`): while it is fresh it is served as it
+ * is, and while the system is slow or down its last good answer is served and read again behind the question. A quote
+ * is never kept: the website's own total is asked for each time.
  */
 import {
   AdapterError,
@@ -35,7 +39,7 @@ import {
   type Kv,
 } from "../../../kit/src/index.ts";
 import { loadConfig } from "./config.ts";
-import { DirectClient, type Home } from "./client.ts";
+import { DirectClient, type Home, type RateDay } from "./client.ts";
 
 /** What the host gave when it connected. Sealed inside the connection token BizPlug holds, kept nowhere else. */
 export type Connection = {
@@ -50,7 +54,36 @@ export type Connection = {
 };
 type Connected = Conn<Connection>;
 
-export type Deps = { store?: Kv; fetch?: FetchLike; now?: () => number };
+/**
+ * How long the adapter works with what the booking system last answered. A system that answers as usual is asked
+ * again each time a copy is older than its fresh time and nobody notices; a slow or failing one keeps being answered
+ * from its last good copy for an hour, while the first question without a copy waits for the read.
+ */
+export type Pacing = {
+  /** How long the homes' list is served as it is: it can be large. */
+  listingMs: number;
+  /** How long a home's reserved dates, and its rates for a range, are served as they are. */
+  freshMs: number;
+  /** How long a copy is served after the system stopped answering, or answering in time. Then the adapter fails, and BizPlug shows it. */
+  goodMs: number;
+  /** After a read failed, the system is left alone this long before it is asked again for the same answer. */
+  restMs: number;
+  /** How long a read may take that nobody is waiting for. */
+  patientMs: number;
+  /** How long a caller waits for an answer it has no copy of: a calendar must answer well inside the kit's 7.5 s. */
+  waitMs: number;
+  /** How long a caller waits for a fresh answer when it holds an older copy. */
+  freshWaitMs: number;
+  /** The same, for a quote: the website's own total is still to be asked for, and needs the time. */
+  quoteFreshWaitMs: number;
+  /** How long connecting waits for the homes: the kit gives it 18 seconds. */
+  connectMs: number;
+  /** All the waits of one call together, inside the 7.5 seconds the kit gives a read call. */
+  budgetMs: number;
+};
+const PACING: Pacing = { listingMs: 10 * 60_000, freshMs: 2 * 60_000, goodMs: 60 * 60_000, restMs: 30_000, patientMs: 20_000, waitMs: 6_000, freshWaitMs: 5_000, quoteFreshWaitMs: 1_000, connectMs: 15_000, budgetMs: 6_500 };
+
+export type Deps = { store?: Kv; fetch?: FetchLike; now?: () => number; pacing?: Partial<Pacing> };
 
 /** The currency when the host names none. A quote in any other currency than the connection's is not signed. */
 const DEFAULT_CURRENCY = "USD";
@@ -58,15 +91,24 @@ const DEFAULT_CURRENCY = "USD";
 const OFFER_MS = 10 * 60_000;
 /** A booking link forwards for this long after its quote. */
 const LINK_MS = 24 * 3600_000;
-/** The homes are read again once they are this old: the list can be large. */
-const LISTING_MS = 10 * 60_000;
-/** The reserved-dates feed of a home is read again once it is this old (BizPlug caches a calendar for 2 minutes). */
-const RESERVED_MS = 2 * 60_000;
 /** The key is asked about again for /v1/status once this long has passed. */
 const STATUS_MS = 60_000;
 const MAX_REMEMBERED = 2_000;
 /** At most this many home ids at connect. */
 const MAX_NAMED = MAX_UNITS;
+/** A failure is told on /v1/status for this long after the last one: later, nobody knows how the system is. */
+const NEWS_MS = 10 * 60_000;
+
+/** `work`'s answer, or `upstream_unavailable` once `ms` has passed. The work itself goes on: a copy it makes is kept. */
+function within<T>(ms: number, work: Promise<T>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new AdapterError("upstream_unavailable", "The booking system did not answer in time.")), ms);
+    work.then(
+      (value) => (clearTimeout(timer), resolve(value)),
+      (e) => (clearTimeout(timer), reject(e)),
+    );
+  });
+}
 
 /** One home as stay/1 can offer it. */
 export type Unit = Home & { sleeps: number };
@@ -105,13 +147,169 @@ const taxLabel = (key: string) => `${key.charAt(0).toUpperCase()}${key.slice(1).
 export function createAdapter(env: Env, deps: Deps = {}) {
   const cfg = loadConfig(env);
   const kit = createKit<Connection>(cfg, deps);
+  const pacing: Pacing = { ...PACING, ...deps.pacing };
   const client = (c: { apiBase: string; apiKey: string }) => new DirectClient({ api: c.apiBase, fetch: kit.fetch }, c.apiKey);
 
-  // ---------- what the host's system says ----------
+  // ---------- what the host's system last said ----------
+
+  /** Reads in flight. `quiet()` waits for them, so that tests and the demo leave nothing running behind them. */
+  const busy = new Set<Promise<unknown>>();
+  /**
+   * How each system answers, for /v1/status to say so: since when it has been failing (`since`, its first failure
+   * after it last answered), its latest failure, and the turn it last answered in. The calls that need the key and
+   * the reserved dates, which do not, are counted apart: one can be down while the other answers.
+   */
+  const health = new Map<string, { answered: number; since?: number; latest: number }>();
+  /** Reads are numbered as they start and answer, so that one that fails late is known to be older than an answer. */
+  let turn = 0;
+  function note(of: string, change: (h: { answered: number; since?: number; latest: number }) => void) {
+    const h = health.get(of) ?? { answered: 0, latest: 0 };
+    if (!health.has(of) && health.size >= MAX_REMEMBERED) health.delete(health.keys().next().value!);
+    health.set(of, h);
+    change(h);
+  }
+  const answered = (of: string) =>
+    note(of, (h) => {
+      h.answered = ++turn;
+      h.since = undefined;
+    });
+  /** A read that started before the system's last answer says nothing new when it fails. */
+  const failed = (of: string, began: number) =>
+    note(of, (h) => {
+      if (h.answered > began) return;
+      h.since ??= kit.now();
+      h.latest = kit.now();
+    });
+  /** For how long it has been failing; undefined when it is not, or when the last failure is too old to tell. */
+  const failingFor = (of: string): number | undefined => {
+    const h = health.get(of);
+    return h?.since !== undefined && kit.now() - h.latest < NEWS_MS ? kit.now() - h.since : undefined;
+  };
+  /** Every set of copies, so that a refused key can empty them all for a system. */
+  const shelves: { forget: (system: string) => void }[] = [];
+
+  /**
+   * The booking system's last good answers to one kind of question, in this process's memory only. A copy is served
+   * as it is while it is fresh; once it is older it is served while it is read again, so a slow system still answers
+   * at once; and when the system fails, the copy serves for an hour instead of the plugin falling back to the dates
+   * the host uploaded. Nothing is kept of a quote: the website's total is asked for each time.
+   *
+   * `system` is a booking system as one key sees it (`systemOf`); `part` names what is counted apart in `health`.
+   */
+  function copies<T>(part = "") {
+    type Copy = { at: number; value?: T; reading?: Promise<T>; failedAt?: number };
+    const map = new Map<string, Copy>();
+    const drop = (key: string) => map.delete(key);
+    const forget = (system: string) => {
+      for (const key of [...map.keys()]) if (key.startsWith(`${system} `)) map.delete(key);
+    };
+    shelves.push({ forget });
+    /** Makes room for one more: the oldest goes, but never one being read, or the next question would read it twice. */
+    function makeRoom() {
+      for (const [key, copy] of map) {
+        if (map.size < MAX_REMEMBERED) return;
+        if (!copy.reading) map.delete(key);
+      }
+    }
+    /**
+     * One read for everybody: started if none is running, shared while it runs. It is given all the time it needs;
+     * who waits for it, and for how long, is for `get` to say.
+     */
+    function start(key: string, system: string, read: (timeoutMs: number) => Promise<T>): Promise<T> {
+      let copy = map.get(key);
+      if (copy?.reading) return copy.reading;
+      if (!copy) {
+        makeRoom();
+        copy = { at: -Infinity };
+        map.set(key, copy);
+      }
+      const mine = copy;
+      const began = ++turn;
+      // The read starts in a microtask, so `reading` is set before any of this can run.
+      const reading: Promise<T> = Promise.resolve()
+        .then(() => read(pacing.patientMs))
+        .then(
+          (value: T) => {
+            mine.value = value;
+            mine.at = kit.now();
+            mine.failedAt = undefined;
+            answered(system + part);
+            return value;
+          },
+          (e: unknown) => {
+            // A refused key is never papered over with an older answer: every copy read with it goes, so the next call says it.
+            if (e instanceof AdapterError && e.code === "unauthorized") for (const shelf of shelves) shelf.forget(system);
+            else {
+              failed(system + part, began);
+              mine.failedAt = kit.now();
+            }
+            throw e;
+          },
+        )
+        .finally(() => {
+          if (mine.reading === reading) mine.reading = undefined;
+          busy.delete(reading);
+        });
+      mine.reading = reading;
+      busy.add(reading);
+      return reading;
+    }
+    /**
+     * The system's answer to the question `key` stands for.
+     *   - A copy younger than `freshMs` is returned at once.
+     *   - An older one, up to `goodMs`, is returned while it is read again. The caller waits `freshWaitMs` for that
+     *     read, so a system that answers as usual gives a fresh answer, and a slow or failing one leaves the copy
+     *     served.
+     *   - With no copy, the caller waits `waitMs` for a read. One that is not done by then fails this call and goes
+     *     on: the next question is answered from the copy it makes.
+     * `strict` (the Test button) wants the truth of the system: a read that fails or is not done in time is reported.
+     * A refused key is always reported.
+     */
+    async function get(key: string, system: string, read: (timeoutMs: number) => Promise<T>, o: { freshMs: number; waitMs: number; freshWaitMs?: number; strict?: boolean }): Promise<T> {
+      const copy = map.get(key);
+      if (copy?.value !== undefined) {
+        const age = kit.now() - copy.at;
+        if (age < o.freshMs) return copy.value;
+        // A system that just failed is left alone for a while; the copy serves meanwhile.
+        if (age < pacing.goodMs && copy.failedAt !== undefined && kit.now() - copy.failedAt < pacing.restMs && !o.strict) return copy.value;
+      }
+      const reading = start(key, system, read);
+      // No copy, or none the adapter will serve any longer: what the system says now is the answer, or the call fails.
+      if (copy?.value === undefined || kit.now() - copy.at >= pacing.goodMs || o.strict) return within(o.waitMs, reading);
+      // An older copy: wait a little for a fresh answer; a slow or failing system leaves the copy served.
+      const refused = (e: unknown): boolean => {
+        if (e instanceof AdapterError && e.code === "unauthorized") throw e;
+        return false;
+      };
+      const fresh = await within(Math.min(o.freshWaitMs ?? pacing.freshWaitMs, o.waitMs), reading.then(() => true, refused)).catch(refused);
+      return fresh ? (map.get(key)?.value ?? copy.value) : copy.value;
+    }
+    return { get, drop };
+  }
+
+  /** What a caller of one read call may still wait after `t0`: its whole wait, or what is left of the call's budget. */
+  const leftMs = (t0: number) => Math.min(pacing.waitMs, pacing.budgetMs - (Date.now() - t0));
+
+  const listings = copies<Listing>();
+  const DATES = " dates";
+  const feeds = copies<Reserved>(DATES);
+  const rates = copies<Map<string, RateDay>>();
+  type Access = { apiBase: string; apiKey: string };
+  /**
+   * A booking system as one key sees it, under a name that does not show the key. Copies are kept by it, so a key that
+   * is refused (or mistyped in the portal) takes only what was read with it, and never sees what another key read.
+   */
+  const systemOf = (conn: Access) => kit.secrets.name(conn.apiBase, conn.apiKey);
+  const listingKey = (conn: Access & { id: string }) => `${systemOf(conn)} homes ${conn.id}`;
+
+  /** Waits until no read is running. */
+  async function quiet(): Promise<void> {
+    while (busy.size) await Promise.allSettled([...busy]);
+  }
 
   /** The homes a connection can offer: the named ones, or every active one that says how many it sleeps. */
-  async function readListing(api: { apiBase: string; apiKey: string }, only: number[] | undefined): Promise<Listing> {
-    const all = await client(api).homes();
+  async function readListing(api: { apiBase: string; apiKey: string }, only: number[] | undefined, timeoutMs: number): Promise<Listing> {
+    const all = await client(api).homes(timeoutMs);
     const chosen = only ? only.map((id) => all.find((h) => h.id === id)).filter((h): h is Home => Boolean(h)) : all;
     const missing = only ? only.filter((id) => !all.some((h) => h.id === id)) : [];
     const units: Unit[] = [];
@@ -126,53 +324,37 @@ export function createAdapter(env: Env, deps: Deps = {}) {
   }
 
   /**
-   * Read every ten minutes for each connection, in this process's memory only. BizPlug asks for up to 20 calendars
-   * at the same moment: they all wait for the one reading here instead of each making its own.
+   * The homes of a connection. They are read under the connection's own key, so the status BizPlug asks for at
+   * once after connecting is answered from them. `strict` (the Test button) asks the system again and reports what
+   * it says instead of serving its older answer.
    */
-  const listings = new Map<string, { at: number; value: Promise<Listing> }>();
-  function keep(id: string, value: Promise<Listing>) {
-    listings.delete(id);
-    if (listings.size >= MAX_REMEMBERED) listings.delete(listings.keys().next().value!);
-    listings.set(id, { at: kit.now(), value });
-    // A reading that failed is not kept: the next call asks again.
-    value.catch(() => listings.get(id)?.value === value && listings.delete(id));
-    return value;
+  function listingOf(conn: Connected, strict = false, waitMs = pacing.waitMs, freshWaitMs = pacing.freshWaitMs): Promise<Listing> {
+    return listings.get(listingKey(conn), systemOf(conn), (t) => readListing(conn, conn.homes, t), { freshMs: strict ? 0 : pacing.listingMs, waitMs, freshWaitMs, ...(strict ? { strict: true } : {}) });
   }
-  function listingOf(conn: Connected, fresh = false): Promise<Listing> {
-    const hit = listings.get(conn.id);
-    return !fresh && hit && kit.now() - hit.at < LISTING_MS ? hit.value : keep(conn.id, readListing(conn, conn.homes));
-  }
-  async function unitOf(conn: Connected, unit: string) {
-    const found = /^\d{1,9}$/.test(unit) ? (await listingOf(conn)).units.find((u) => String(u.id) === unit) : undefined;
+  async function unitOf(conn: Connected, unit: string, waitMs = pacing.waitMs, freshWaitMs = pacing.freshWaitMs) {
+    const found = /^\d{1,9}$/.test(unit) ? (await listingOf(conn, false, waitMs, freshWaitMs)).units.find((u) => String(u.id) === unit) : undefined;
     if (!found) throw new AdapterError("not_found", "No such unit on this connection.");
     return found;
   }
 
   /**
-   * The nights taken in each home's feed, read every two minutes (so each new, changed or cancelled reservation shows
-   * at the next question without anyone uploading a file). The feed needs no key: it is kept by system and home.
+   * The nights taken in a home's feed, and its rates for a range: each read again once it is two minutes old, so a
+   * new, changed or cancelled reservation shows at the next question without anyone uploading a file. Both are
+   * kept by system and home, whichever connection with the same key asked.
    */
-  const reservedCache = new Map<string, { at: number; value: Promise<Reserved> }>();
-  function reservedOf(conn: Connected, home: number): Promise<Reserved> {
-    const id = `${conn.apiBase} ${home}`;
-    const hit = reservedCache.get(id);
-    if (hit && kit.now() - hit.at < RESERVED_MS) return hit.value;
-    const value = client(conn)
-      .reserved(home)
-      .then(reservedOfStays);
-    reservedCache.delete(id);
-    if (reservedCache.size >= MAX_REMEMBERED) reservedCache.delete(reservedCache.keys().next().value!);
-    reservedCache.set(id, { at: kit.now(), value });
-    value.catch(() => reservedCache.get(id)?.value === value && reservedCache.delete(id));
-    return value;
-  }
+  const reservedOf = (conn: Connected, home: number, waitMs = pacing.waitMs, freshWaitMs = pacing.freshWaitMs) =>
+    feeds.get(`${systemOf(conn)} dates ${home}`, systemOf(conn), (t) => client(conn).reserved(home, t).then(reservedOfStays), { freshMs: pacing.freshMs, waitMs, freshWaitMs });
+  const ratesFor = (conn: Connected, home: number, from: string, to: string, waitMs = pacing.waitMs) =>
+    rates.get(`${systemOf(conn)} rates ${home} ${from} ${to}`, systemOf(conn), (t) => client(conn).rates(home, from, to, t), { freshMs: pacing.freshMs, waitMs });
 
   /** When the key was last seen to work, for each connection: /v1/status asks again after a minute. */
   const checked = new Map<string, number>();
-  const labelOf = (l: Listing) => {
+  const minutes = (ms: number) => Math.max(1, Math.round(ms / 60_000));
+  const labelOf = (l: Listing, notAnsweringFor?: number, what = "") => {
     const n = l.units.length;
     const out = l.leftOut.length ? `, ${l.leftOut.length} left out` : "";
-    return cap(`Own booking system: ${n} home${n === 1 ? "" : "s"}${out}`, 120);
+    const m = notAnsweringFor === undefined ? "" : `; ${what}not answering for ${minutes(notAnsweringFor)} minute${minutes(notAnsweringFor) === 1 ? "" : "s"}, showing what it said then`;
+    return cap(`Own booking system: ${n} home${n === 1 ? "" : "s"}${out}${m}`, 120);
   };
 
   // ---------- connecting ----------
@@ -208,37 +390,64 @@ export function createAdapter(env: Env, deps: Deps = {}) {
       if (parts.length > MAX_NAMED || parts.some((p) => !/^\d{1,9}$/.test(p))) throw bad(`property_ids must be the homes' ids (numbers), at most ${MAX_NAMED}, separated by commas.`);
       homes = [...new Set(parts.map(Number))];
     }
+    // The homes are read under the connection's own key, so that the status BizPlug asks for at once is answered
+    // from them. A system that is slow to list its homes is given the time connecting has.
+    const id = kit.tokens.newId();
+    const key = listingKey({ apiBase, apiKey, id });
+    const giveUp = () => listings.drop(key);
     let found: Listing;
     try {
-      found = await readListing({ apiBase, apiKey }, homes);
+      found = await listings.get(key, systemOf({ apiBase, apiKey }), (t) => readListing({ apiBase, apiKey }, homes, t), { freshMs: pacing.listingMs, waitMs: pacing.connectMs });
     } catch (e) {
+      giveUp();
       if (e instanceof AdapterError && e.code === "unauthorized") throw bad("The booking system does not accept this API key.");
       if (e instanceof AdapterError && e.code === "upstream_unavailable") throw bad(`The booking system at that address could not be read: ${e.message}`);
       throw e;
     }
     // A connection that could never quote is refused now, with the reason, rather than left to fail in a chat.
-    if (found.missing.length) throw bad(`There is no home with id ${found.missing.join(", ")}.`);
-    if (homes && found.leftOut.length)
+    if (found.missing.length) {
+      giveUp();
+      throw bad(`There is no home with id ${found.missing.join(", ")}.`);
+    }
+    if (homes && found.leftOut.length) {
+      giveUp();
       throw bad(`These homes cannot be offered: ${found.leftOut.map((l) => `${l.id} (${l.why === "inactive" ? "not active" : "no guest count"})`).join(", ")}.`);
-    if (!found.units.length) throw bad("There is no active home that says how many guests it sleeps.");
-    const conn: Connected = { id: kit.tokens.newId(), apiBase, apiKey, currency, ...(homes ? { homes } : {}) };
-    // BizPlug asks for the status right after connecting: it is answered from what was just read.
-    void keep(conn.id, Promise.resolve(found));
+    }
+    if (!found.units.length) {
+      giveUp();
+      throw bad("There is no active home that says how many guests it sleeps.");
+    }
+    const conn: Connected = { id, apiBase, apiKey, currency, ...(homes ? { homes } : {}) };
+    let token: string;
+    try {
+      token = kit.tokens.issue(conn);
+    } catch (e) {
+      giveUp();
+      throw e;
+    }
     checked.set(conn.id, kit.now());
-    return json(200, { connection_token: kit.tokens.issue(conn), label: labelOf(found) });
+    return json(200, { connection_token: token, label: labelOf(found) });
   }
 
   // ---------- reading ----------
 
-  /** stay/1 §8: the Test button. It reads the homes again (at most once a minute), so a key that stopped working shows. */
+  /**
+   * stay/1 §8: the Test button. At most once a minute the system is asked again, and what it says is reported, so a
+   * key that stopped working shows. While the system is not answering, or only its reserved dates are not, the label
+   * says for how long.
+   */
   async function status(conn: Connected) {
+    const t0 = Date.now();
     const due = kit.now() - (checked.get(conn.id) ?? 0) >= STATUS_MS;
-    const found = await listingOf(conn, due);
+    // Noted now, when the system is asked, and not once it answered: a system that fails is not asked again on every press.
     if (due) {
       if (checked.size >= MAX_REMEMBERED) checked.delete(checked.keys().next().value!);
       checked.set(conn.id, kit.now());
     }
-    return json(200, { ok: found.units.length > 0, label: labelOf(found), units: found.units.length, billing: { state: "free" } });
+    const found = await listingOf(conn, due, leftMs(t0));
+    const silent = failingFor(systemOf(conn));
+    const label = silent !== undefined ? labelOf(found, silent) : labelOf(found, failingFor(systemOf(conn) + DATES), "reserved dates ");
+    return json(200, { ok: found.units.length > 0, label, units: found.units.length, billing: { state: "free" } });
   }
 
   /** stay/1 §4: what a guest can book. Text is plain text. */
@@ -260,12 +469,13 @@ export function createAdapter(env: Env, deps: Deps = {}) {
 
   /**
    * stay/1 §5: one entry for every day asked about, in order. A night is open only when the feed does not have it
-   * reserved and the rates give it a price.
+   * reserved and the rates give it a price. Both come from the system's last good answer when it is slow or down.
    */
   async function calendar(conn: Connected, url: URL) {
+    const t0 = Date.now();
     const range = kit.read.calendar(url);
-    const unit = await unitOf(conn, range.unit);
-    const [rates, taken] = await Promise.all([client(conn).rates(unit.id, range.from, range.to), reservedOf(conn, unit.id)]);
+    const unit = await unitOf(conn, range.unit, leftMs(t0));
+    const [rates, taken] = await Promise.all([ratesFor(conn, unit.id, range.from, range.to, leftMs(t0)), reservedOf(conn, unit.id, leftMs(t0))]);
     const days = range.dates.map((date) => {
       const r = rates.get(date);
       const price = r ? toMinor(r.price, conn.currency) : null;
@@ -280,8 +490,9 @@ export function createAdapter(env: Env, deps: Deps = {}) {
    * total is signed as it is, and its parts are passed on only when they add up to it exactly.
    */
   async function quote(conn: Connected, body: Record<string, unknown>) {
+    const t0 = Date.now();
     const stay = kit.read.stay(body);
-    const unit = await unitOf(conn, stay.unit);
+    const unit = await unitOf(conn, stay.unit, leftMs(t0), pacing.quoteFreshWaitMs);
     const draft = { ...kit.offers.draft(conn, stay, { validMs: OFFER_MS }), property: { property_id: String(unit.id), name: plain(unit.name, 120) } };
     const rules = unit.pets !== undefined ? { rules: { pets: unit.pets } } : {};
     const page = unit.page ? bookingPage(unit.page, stay) : null;
@@ -291,10 +502,12 @@ export function createAdapter(env: Env, deps: Deps = {}) {
 
     const nights: string[] = [];
     for (let d = dayNumber(stay.check_in); d < dayNumber(stay.check_out); d++) nights.push(isoDay(d));
-    const taken = await reservedOf(conn, unit.id);
+    const taken = await reservedOf(conn, unit.id, leftMs(t0), pacing.quoteFreshWaitMs);
     if (nights.some((n) => taken.has(n))) return unavailable("dates_unavailable");
 
-    const q = await client(conn).quote(unit.id, stay.check_in, stay.check_out);
+    // The website's own total, asked for now: what is left of the call's budget is this call's, its retry included.
+    const left = Math.max(1, pacing.budgetMs - (Date.now() - t0));
+    const q = await within(left, client(conn).quote(unit.id, stay.check_in, stay.check_out, left));
     if ("refused" in q) {
       if (q.refused === "breaks_rules") return unavailable(unit.minNights && nights.length < unit.minNights ? "below_minimum_stay" : "booking_rules");
       return json(200, { state: "unknown", reason: q.refused === "no_property" ? "The home cannot be quoted right now." : "The booking system did not accept these dates." });
@@ -353,7 +566,7 @@ export function createAdapter(env: Env, deps: Deps = {}) {
     connect,
     // After DELETE /v1/connect: the kit has ended the token on every instance; this forgets what was read for it.
     disconnected: (conn) => {
-      listings.delete(conn.id);
+      listings.drop(listingKey(conn));
       checked.delete(conn.id);
     },
     status,
@@ -362,7 +575,7 @@ export function createAdapter(env: Env, deps: Deps = {}) {
     quote,
     book,
   });
-  return { handle, cfg, kit };
+  return { handle, cfg, kit, quiet };
 }
 
 /** The adapter as a server runs it, alone or beside others (the kit's server.ts). */

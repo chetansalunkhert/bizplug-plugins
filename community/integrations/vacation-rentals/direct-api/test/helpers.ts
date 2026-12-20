@@ -6,7 +6,7 @@
  */
 import { generateKeyPairSync, randomBytes } from "node:crypto";
 import { DAY_MS, MemoryKv, createCaller, dayNumber, isoDay, type Env, type FetchLike, type Kv } from "../../../kit/src/index.ts";
-import { createAdapter } from "../src/app.ts";
+import { createAdapter, type Pacing } from "../src/app.ts";
 
 export const NOW = Date.parse("2027-03-01T12:00:00Z");
 export const BASE = "https://direct-api.adapter.example";
@@ -148,15 +148,15 @@ export function clock(start = NOW) {
   return { now: () => t, advance: (ms: number) => (t += ms) };
 }
 
-/** The adapter on the stand-in, and `bizplug` to call it as BizPlug does: every request signed, nothing on the network. */
-export function makeApp(opts: { env?: Env; store?: Kv; host?: ReturnType<typeof fakeHost>; time?: ReturnType<typeof clock> } = {}) {
+/** The adapter on the stand-in, and `bizplug` to call it as BizPlug does: every request signed, nothing on the network. `pacing` shortens the adapter's waits (app.ts `Pacing`). */
+export function makeApp(opts: { env?: Env; store?: Kv; host?: ReturnType<typeof fakeHost>; time?: ReturnType<typeof clock>; pacing?: Partial<Pacing> } = {}) {
   const time = opts.time ?? clock();
   const host = opts.host ?? fakeHost({ now: time.now });
   const memory = new MemoryKv(time.now);
   const store = opts.store ?? memory;
   const trusted = createCaller({ baseUrl: BASE, listing: "direct-api", key: bizplugKey, kid: "bizplug-test" });
   const env: Env = { ADAPTER_BASE_URL: BASE, ...secrets(), BIZPLUG_KEYS_JSON: JSON.stringify(trusted.jwks), ...opts.env };
-  const made = createAdapter(env, { store, fetch: host.fetch, now: time.now });
+  const made = createAdapter(env, { store, fetch: host.fetch, now: time.now, pacing: opts.pacing });
   const bizplug = createCaller({ baseUrl: BASE, listing: made.cfg.listingId, key: bizplugKey, kid: "bizplug-test", handle: made.handle, now: time.now });
   /** Connects the host and answers its connection token. */
   const connect = async (fields: Record<string, string> = {}) => {

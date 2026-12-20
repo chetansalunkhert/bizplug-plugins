@@ -10,7 +10,8 @@ Property management systems (PMS), next to Guesty, Hospitable, Lodgify and the o
 address and key of their own API.
 
 MIT licence. No database, no dependencies, no call to an AI. No guest data is kept, and nothing is written to the
-host's system.
+host's system. What the booking system answers is kept in the adapter's memory only, for as long as it is fresh and
+for while the system is slow or down ("A slow or failing system", below).
 
 ## The booking system's side
 
@@ -31,9 +32,9 @@ they all share.
 
 | Call | Answered from |
 | --- | --- |
-| `GET /v1/units` | The listings call, read again every 10 minutes |
-| `GET /v1/calendar` | The rates for each night's price and minimum stay; the reserved-dates feed for which nights are taken |
-| `POST /v1/quote` | The quote call's total, signed as it is. Its parts go into the offer only when rent and parts make the total exactly |
+| `GET /v1/units` | The listings call, kept for 10 minutes |
+| `GET /v1/calendar` | The rates for each night's price and minimum stay, and the reserved-dates feed for which nights are taken; each kept for two minutes, and its last good answer kept while the system is slow or down |
+| `POST /v1/quote` | The quote call's total, signed as it is, asked for each time and never kept. Its parts go into the offer only when rent and parts make the total exactly |
 | `POST /v1/book` | `partner_link` only: the guest books and pays on the host's website, on the home's page with the dates and guests filled in (WP Booking System parameters `wpbs-selection-start`, `wpbs-selection-end`, and `guests`) |
 
 A stay is signed **unavailable** when the group is larger than the home sleeps (`too_many_guests`), a night is in
@@ -41,8 +42,9 @@ the reserved-dates feed (`dates_unavailable`), or the quote call refuses it unde
 (`below_minimum_stay`, else `booking_rules`). It is **unknown** when the quote call does not accept the dates for
 another reason, answers for another stay or currency, or gives a total that cannot be passed on exactly.
 
-At most eight calls reach a booking system at once from one process, and a read that failed quickly (a 5xx, a
-dropped connection) is asked once more while BizPlug is still waiting.
+At most eight calls reach one booking system at once from one process, a quote before the reads that wait, and a read
+that failed quickly (a 5xx, a dropped connection) is asked once more. Each system has its own eight places, so a
+business whose system hangs does not keep another's waiting.
 
 ## Reserved dates
 
@@ -75,9 +77,32 @@ guest asks. Nobody uploads the dates as a file.
   BizPlug then uses the homes and dates the host published instead, and shows the error on the host's Integrations
   tile.
 
-When the feed or the rates cannot be read (the system is down, answers slowly or in another form), BizPlug falls
-back the same way: the plugin shows the host's published homes with the dates the host uploaded, and nothing is
-priced from the adapter.
+## A slow or failing system
+
+The adapter keeps what the booking system answered, in the memory of its own process only: each home's reserved
+dates, its rates for a range, and the list of homes. Nothing is written anywhere, and nothing of a quote is kept:
+the website's total is asked for each time.
+
+- A copy is served as it is while it is two minutes old (the homes' list: ten minutes). Once it is older, it is
+  served while it is read again, and the question waits up to 5 seconds for that read: a system that answers as
+  usual gives a fresh answer, and a slow one leaves the copy served. A quote waits 1 second for each, because the
+  website's total is still to be asked for.
+- With no copy yet, the question waits up to 6 seconds for the read (connecting waits up to 15 for the homes). A
+  read that is not done by then fails that question and goes on for up to 20 seconds: the next question is answered
+  from the copy it made. So on a system that takes 5 seconds a call, the first question about many homes fails
+  once, and every question after that is answered at once.
+- When the system fails (a 5xx, no answer, an answer that cannot be read), its last good answer is served for an
+  hour, and the system is left alone for 30 seconds before it is asked again. After that hour the adapter fails:
+  BizPlug uses the homes and dates the host published, and shows the error on the Integrations tile.
+- A refused key is never covered by an older answer: every copy read with that key is dropped, and the next call
+  says the key was refused, so BizPlug asks the host to connect again. Copies are kept apart by key: a mistyped or
+  refused key takes nothing from another connection to the same system.
+- **Check the connection** asks the system again, at most once a minute, and reports what it says. While the system
+  is not answering, its label says for how long, and that the plugin shows what the system said then. It says so of
+  the reserved dates alone when only their feed is failing.
+
+What a calendar shows while the system is down can be an hour old. A quote is not: its total comes from the website
+each time, and the website refuses the dates it will not take.
 
 ## Connecting
 
@@ -96,12 +121,15 @@ Connect checks the key and the homes by reading them, so a wrong address or key 
   calendar with exactly the reserved nights blocked, every rule above, a signed quote BizPlug accepts, an unavailable
   stay, and the booking link.
 - `bizplug integration test` has not been run against the deployment, and no booking was completed through the link.
-- **A slow booking system fails.** The adapter gives a call 4 seconds. BizPlug waits 8 seconds for a calendar and
-  asks for the calendars of up to 20 homes at once, which the adapter reads eight calls at a time. Measured on a
-  stand-in that answers every call after the same delay, with nothing cached yet: a call that takes 4 seconds or
-  more always fails; 20 homes need every call under about 1.4 seconds, 12 homes under about 2.4 and 8 homes under
-  about 3.7. One real system's read calls were sometimes slow (about 5 seconds). When a month fails, BizPlug uses the
-  published homes and dates and shows the error on the Integrations tile.
+- **A slow system.** Measured with BizPlug's own code asking the adapter, on a stand-in that answers every call
+  after the same delay and offers 2 to 20 homes. Connecting answers in every case up to 5 seconds a call (before this
+  change it failed from 6.5 seconds on). Once the adapter holds the system's answers, every question about a month
+  already asked is answered in under 50 milliseconds, and so is a month asked again, whatever the delay. What can
+  still fail is the first question that needs a read for which no copy exists. A month takes two calls for each home
+  (its rates and its dates), eight at a time, and the question waits 6 seconds: so it fails from about 3 seconds a
+  call with 8 homes, 2 seconds with 12 and 1.2 seconds with 20. A new month, while the dates are still fresh, takes
+  one call for each home: about 6 seconds a call with 8 homes, 3 with 12 and 2 with 20. The question after it is
+  answered at once. One real system's read calls were sometimes slow (about 5 seconds).
 - Connect it on a test plugin first and check its homes, open nights and prices against the website.
 
 ## Try it
