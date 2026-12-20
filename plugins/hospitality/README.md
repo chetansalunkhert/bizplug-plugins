@@ -1,6 +1,6 @@
 # BizPlug Hospitality & Hotels
 
-Version 0.167.0. Room availability, rates and booking requests for hospitality & hotels businesses.
+Version 0.168.0. Room availability, rates and booking requests for hospitality & hotels businesses.
 
 - Main function: Room availability, rates and booking requests
 - MCP server URL: `https://mcp.bizplug.ai/plugin/hospitality` (streamable HTTP, no sign-in)
@@ -42,6 +42,7 @@ Version 0.167.0. Room availability, rates and booking requests for hospitality &
 
 ## Changes
 
+- **0.168.0** (20 December 2026): Full screen on a phone: your card scrolls in full screen, and opens in full screen in ChatGPT's Android app too.
 - **0.167.0** (20 December 2026): On a phone in ChatGPT your card opens in full screen, and ChatGPT's answers show over it.
 - **0.166.0** (20 December 2026): Choose what your card shows while it is working: nine in-progress indicators, in your card's colours.
 - **0.165.0** (20 December 2026): A tap on the banner at the top of every screen takes your customers back to your front page.

@@ -1737,7 +1737,13 @@ const canMode = () => Boolean((window.openai && window.openai.requestDisplayMode
 // does not open it by itself, the customer's first tap asks again. state.phone is kept with the card, so an old card
 // in a chat that is opened again stays where it is: "asked", "open", or "left" (the customer closed it: never asked again).
 // ChatGPT alone: in Claude it is not known that an answer shows over a full-screen card.
-const onPhone = () => { const d = ((window.openai || {}).userAgent || {}).device, t = d && d.type; return t && t !== "unknown" ? t === "mobile" : window.innerWidth < 640; };
+const onPhone = () => {
+  const d = ((window.openai || {}).userAgent || {}).device, t = d && d.type;
+  // 0.168.0 (phoneFix): the device's own screen decides too. A phone's shorter side is under 600 px whatever the app
+  // reports as its device (in ChatGPT's Android app the card did not take itself for a phone at 0.167.0).
+  if (p().phoneFix) { const s = Math.min(Number(screen.width) || 0, Number(screen.height) || 0); if (t === "mobile" || (s > 0 && s < 600)) return true; if (t === "desktop" || t === "tablet") return false; return window.innerWidth < 640; }
+  return t && t !== "unknown" ? t === "mobile" : window.innerWidth < 640;
+};
 const inFull = () => Boolean(p().phoneFull) && curMode() === "fullscreen";
 const answerWhere = () => tr(inFull() ? "The answer appears in the chat." : "The answer appears in the chat below this card.");
 const askedFull = () => tr("Asked \u2713") + " " + tr("The answer appears in the chat.");
@@ -10357,7 +10363,12 @@ function render() {
   });
   translateCard(app);
   // Told only when it changed: each report can make the host resize the frame.
-  const h = document.body.scrollHeight;
+  // 0.168.0 (phoneFix): in full screen the frame is the screen and the card scrolls inside it, so it does not tell the host
+  // its whole height (a host that sized the full screen to it left the card nothing to scroll). It tells the height the
+  // host allows, where the host says it, and its own height again once it is back in the chat.
+  const fsFit = p().phoneFix && curMode() === "fullscreen";
+  if (fsFit && !(Number((window.openai || {}).maxHeight) > 0)) return;
+  const h = fsFit ? Math.round(Number(window.openai.maxHeight)) : document.body.scrollHeight;
   if (h !== state.toldH) { state.toldH = h; try { oa() && oa().notifyIntrinsicHeight && oa().notifyIntrinsicHeight(h); } catch (e) {} }
 }
 

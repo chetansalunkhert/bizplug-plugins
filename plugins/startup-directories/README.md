@@ -1,6 +1,6 @@
 # BizPlug Startup Directories
 
-Version 0.167.0. Startup lists for investors, ranked against a thesis for startup directories businesses.
+Version 0.168.0. Startup lists for investors, ranked against a thesis for startup directories businesses.
 
 - Main function: Startup lists for investors, ranked against a thesis
 - MCP server URL: `https://mcp.bizplug.ai/plugin/startup-directories` (streamable HTTP, no sign-in)
@@ -38,6 +38,7 @@ Version 0.167.0. Startup lists for investors, ranked against a thesis for startu
 
 ## Changes
 
+- **0.168.0** (20 December 2026): Full screen on a phone: your card scrolls in full screen, and opens in full screen in ChatGPT's Android app too.
 - **0.167.0** (20 December 2026): On a phone in ChatGPT your card opens in full screen, and ChatGPT's answers show over it.
 - **0.166.0** (20 December 2026): Choose what your card shows while it is working: nine in-progress indicators, in your card's colours.
 - **0.165.0** (20 December 2026): A tap on the banner at the top of every screen takes your customers back to your front page.

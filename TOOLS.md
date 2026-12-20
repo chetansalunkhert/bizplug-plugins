@@ -1,6 +1,6 @@
 # Tools
 
-Every tool a BizPlug plugin can offer, with its inputs. It is generated from the plugin server's own code with the rest of this repository (plugin version 0.167.0), so it always matches what the server answers. Please do not edit it by hand. The same list for every industry, machine readable, is [tools.json](tools.json).
+Every tool a BizPlug plugin can offer, with its inputs. It is generated from the plugin server's own code with the rest of this repository (plugin version 0.168.0), so it always matches what the server answers. Please do not edit it by hand. The same list for every industry, machine readable, is [tools.json](tools.json).
 
 ## How a plugin is called
 

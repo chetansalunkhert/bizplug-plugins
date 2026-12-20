@@ -1,6 +1,6 @@
 # BizPlug HVAC & Heating/Cooling
 
-Version 0.167.0. Instant estimate and service visit request for hvac & heating/cooling businesses.
+Version 0.168.0. Instant estimate and service visit request for hvac & heating/cooling businesses.
 
 - Main function: Instant estimate and service visit request
 - MCP server URL: `https://mcp.bizplug.ai/plugin/hvac` (streamable HTTP, no sign-in)
@@ -33,6 +33,7 @@ Version 0.167.0. Instant estimate and service visit request for hvac & heating/c
 
 ## Changes
 
+- **0.168.0** (20 December 2026): Full screen on a phone: your card scrolls in full screen, and opens in full screen in ChatGPT's Android app too.
 - **0.167.0** (20 December 2026): On a phone in ChatGPT your card opens in full screen, and ChatGPT's answers show over it.
 - **0.166.0** (20 December 2026): Choose what your card shows while it is working: nine in-progress indicators, in your card's colours.
 - **0.165.0** (20 December 2026): A tap on the banner at the top of every screen takes your customers back to your front page.
