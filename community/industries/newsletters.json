@@ -11,7 +11,7 @@
     "status": "get_submission_status"
   },
   "noun": "submission",
-  "ask": "Which events in this month's issue are virtual or in Charlotte?",
+  "ask": "Which events in the latest issue are online?",
   "covers": "the newsletter's issues and what each one covers, the events, jobs and news it features, how often it comes out, how to subscribe, and how to submit an event, a job or a story or to sponsor it",
   "rule": "Share only what the publisher has published in its issues and lists. Never invent an event's time or price, a job's details or a story's facts, and never promise that a submitted event, job or story will be published or that a sponsor will get a placement.",
   "rules": [
