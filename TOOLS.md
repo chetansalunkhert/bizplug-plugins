@@ -18,7 +18,7 @@ You can call one yourself. The **sample businesses** below answer like a real bu
 | `stay` | `activity-calendar/demo-sample`, `bars-nightlife/demo-cocktail-bar`, `car-rental/demo-car-rental`, `casinos/demo-casino-resort`, `coworking/demo-coworking`, `cruise-lines/demo-cruises`, `events/demo-conference`, `events/demo-venue`, `hospitality/demo-hotel`, `hospitality/vrp-test-villaakerlyckan`, `marinas/demo-sample`, `museums/demo-museum`, `school-clubs/demo-sample`, `sports-teams/demo-sports-club`, `theme-parks/demo-theme-park`, `tour-operators/demo-nile-river-cruises`, `tour-operators/demo-riverbend-journeys`, `tour-operators/demo-tours`, `tourism-bureaus/demo-sample`, `travel/demo-travel`, `vacation-rentals/demo-beach-rentals`, `wedding-services/demo-wedding-venue` |
 | `appt` | `accounting/demo-accounting`, `agencies/demo-agency`, `automotive/demo-auto-service`, `beauty/demo-beauty-salon`, `beauty/demo-salon`, `bicycle-shops/demo-sample`, `childcare/demo-daycare`, `chiropractic/demo-chiropractic`, `consulting/demo-consulting`, `consulting/demo-media`, `cybersecurity/demo-security`, `dental/demo-dental`, `dermatology/demo-dermatology`, `dev-tools/demo-dev-tools`, `education/demo-school`, `estate-planning/demo-sample`, `financial-services/demo-financial`, `fitness/demo-gym`, `healthcare/demo-clinic`, `home-health/demo-home-health`, `hr-comms/demo-hr`, `legal/demo-law-office`, `lending/demo-mortgage`, `med-spa/demo-med-spa`, `mental-health/demo-therapy`, `optometry/demo-optometry`, `photography/demo-photography`, `real-estate/demo-realty`, `recruiting/demo-recruiting`, `religious-orgs/demo-congregation`, `restaurant-reservations/demo-sample`, `saas/demo-software`, `senior-care/demo-senior-living`, `tutoring/demo-tutoring`, `universities/demo-university`, `veterinary/demo-vet`, `wealth/demo-wealth` |
 | `quote` | `catering/demo-catering`, `cleaning/demo-cleaning`, `crypto/demo-crypto`, `dmc/demo-andes-path`, `dmc/demo-dmc`, `electricians/demo-electric`, `home-services/demo-handyman`, `hvac/demo-climate-care`, `hvac/demo-hvac`, `insurance/demo-insurance`, `landscaping/demo-landscaping`, `logistics/demo-freight`, `moving-storage/demo-movers`, `pest-control/demo-pest-control`, `plumbing/demo-plumbing`, `solar/demo-solar`, `telecom/demo-telecom` |
-| `track` | `airlines/demo-air`, `associations/demo-association`, `chambers/demo-chamber`, `government/demo-town-hall`, `nonprofits/demo-charity`, `pharmacy/demo-pharmacy`, `political-campaigns/demo-campaign`, `property-management/demo-pm`, `property-management/demo-property-managers`, `public-transit/demo-transit`, `startup-directories/demo-startup-directory`, `startup-ecosystem-hubs/demo-sample`, `utilities/demo-utility` |
+| `track` | `airlines/demo-air`, `associations/demo-association`, `chambers/demo-chamber`, `government/demo-town-hall`, `newsletters/demo-sample`, `nonprofits/demo-charity`, `pharmacy/demo-pharmacy`, `political-campaigns/demo-campaign`, `property-management/demo-pm`, `property-management/demo-property-managers`, `public-transit/demo-transit`, `startup-directories/demo-startup-directory`, `startup-ecosystem-hubs/demo-sample`, `utilities/demo-utility` |
 
 List the tools, then call one:
 
@@ -385,7 +385,7 @@ Read-only.
 
 ### `track`: Look up a reference the customer already has, send a new request, check its status.
 
-The inputs below are Government & Public Sector's. Every track industry takes the same inputs under its own tool names (table at the end of this section); only the words in the descriptions change. Try it on a sample business: `https://mcp.bizplug.ai/plugin/airlines/demo-air`, `https://mcp.bizplug.ai/plugin/associations/demo-association`, `https://mcp.bizplug.ai/plugin/chambers/demo-chamber`, `https://mcp.bizplug.ai/plugin/government/demo-town-hall`, `https://mcp.bizplug.ai/plugin/nonprofits/demo-charity`, `https://mcp.bizplug.ai/plugin/pharmacy/demo-pharmacy`, `https://mcp.bizplug.ai/plugin/political-campaigns/demo-campaign`, `https://mcp.bizplug.ai/plugin/property-management/demo-pm`, `https://mcp.bizplug.ai/plugin/property-management/demo-property-managers`, `https://mcp.bizplug.ai/plugin/public-transit/demo-transit`, `https://mcp.bizplug.ai/plugin/startup-directories/demo-startup-directory`, `https://mcp.bizplug.ai/plugin/startup-ecosystem-hubs/demo-sample`, `https://mcp.bizplug.ai/plugin/utilities/demo-utility`.
+The inputs below are Government & Public Sector's. Every track industry takes the same inputs under its own tool names (table at the end of this section); only the words in the descriptions change. Try it on a sample business: `https://mcp.bizplug.ai/plugin/airlines/demo-air`, `https://mcp.bizplug.ai/plugin/associations/demo-association`, `https://mcp.bizplug.ai/plugin/chambers/demo-chamber`, `https://mcp.bizplug.ai/plugin/government/demo-town-hall`, `https://mcp.bizplug.ai/plugin/newsletters/demo-sample`, `https://mcp.bizplug.ai/plugin/nonprofits/demo-charity`, `https://mcp.bizplug.ai/plugin/pharmacy/demo-pharmacy`, `https://mcp.bizplug.ai/plugin/political-campaigns/demo-campaign`, `https://mcp.bizplug.ai/plugin/property-management/demo-pm`, `https://mcp.bizplug.ai/plugin/property-management/demo-property-managers`, `https://mcp.bizplug.ai/plugin/public-transit/demo-transit`, `https://mcp.bizplug.ai/plugin/startup-directories/demo-startup-directory`, `https://mcp.bizplug.ai/plugin/startup-ecosystem-hubs/demo-sample`, `https://mcp.bizplug.ai/plugin/utilities/demo-utility`.
 
 #### `lookup_case_status` (look-up: Case status)
 
@@ -418,7 +418,7 @@ Read-only.
 | --- | --- | --- | --- |
 | `reference` | string | yes | The reference returned when the request was made, e.g. BP-7K2Q9D. |
 
-<details><summary>Tool names of the 12 track industries</summary>
+<details><summary>Tool names of the 13 track industries</summary>
 
 | Industry | Look-up | Request | Status |
 | --- | --- | --- | --- |
@@ -433,6 +433,7 @@ Read-only.
 | Airlines | `lookup_flight_status` | `submit_support_request` | `get_request_status` |
 | Public Transit & Mobility | `lookup_service_alerts` | `report_issue` | `get_issue_status` |
 | Pharmacies | `lookup_refill_status` | `request_callback` | `get_callback_status` |
+| Newsletters & Publications | `lookup_submission` | `send_to_the_editors` | `get_submission_status` |
 | Startup Ecosystem Hubs | `lookup_hub_reference` | `send_hub_enquiry` | `get_hub_enquiry_status` |
 
 </details>
@@ -861,6 +862,37 @@ Read-only. Only when the business published its harbour services (harbour.csv). 
 | `kind` | string |  | Optional: one of the business's own kind values, to show only those. |
 | `where` | string |  | Optional: one of the business's own where values, to show only those. |
 | `id` | string |  | Optional: one service's id or exact name, to open only that one. |
+
+### `find_newsletter_issues` (Issues)
+
+Read-only. Only when the business published its issues (issues.csv). Industries: Newsletters & Publications.
+
+| Input | Type | Required | What it is |
+| --- | --- | --- | --- |
+| `query` | string |  | Optional words to look for in the issue names and in issue, main topic, highlights. |
+| `topic` | string |  | Optional: one of the business's own main topic values, to show only those. |
+| `id` | string |  | Optional: one issue's id or exact name, to open only that one. |
+
+### `find_featured_events` (Events)
+
+Read-only. Only when the business published its events (featured_events.csv). Industries: Newsletters & Publications.
+
+| Input | Type | Required | What it is |
+| --- | --- | --- | --- |
+| `query` | string |  | Optional words to look for in the event names and in event, city, what it is. |
+| `city` | string |  | Optional: one of the business's own city values, to show only those. |
+| `format` | string |  | Optional: one of the business's own format values, to show only those. |
+| `id` | string |  | Optional: one event's id or exact name, to open only that one. |
+
+### `find_featured_jobs` (Jobs)
+
+Read-only. Only when the business published its jobs (jobs.csv). Industries: Newsletters & Publications.
+
+| Input | Type | Required | What it is |
+| --- | --- | --- | --- |
+| `query` | string |  | Optional words to look for in the job names and in role, company. |
+| `category` | string |  | Optional: one of the business's own kind of work values, to show only those. |
+| `id` | string |  | Optional: one job's id or exact name, to open only that one. |
 
 ### `find_founder_programs` (Programs)
 

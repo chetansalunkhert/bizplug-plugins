@@ -4,7 +4,7 @@
 
 Published by **Bart Cant - msg2ai**.
 
-The standard BizPlug plugin for each of 94 industries. A plugin is an MCP (Model Context Protocol) server, hosted by BizPlug, that lets a business's customers ask questions and send orders, bookings or requests from inside ChatGPT. The business confirms every request itself. Customers pay the business directly: a Pay online button after a request opens the business's own payment page (Stripe is the official payment provider; PayPal, Square and other payment pages work too), and the money never passes through BizPlug.
+The standard BizPlug plugin for each of 95 industries. A plugin is an MCP (Model Context Protocol) server, hosted by BizPlug, that lets a business's customers ask questions and send orders, bookings or requests from inside ChatGPT. The business confirms every request itself. Customers pay the business directly: a Pay online button after a request opens the business's own payment page (Stripe is the official payment provider; PayPal, Square and other payment pages work too), and the money never passes through BizPlug.
 
 This repository holds the plugin **packages**: what each plugin is called, what its tools do, where its server lives and what data a business provides to get its own copy. It is generated from the BizPlug website's data files on every release, so please do not edit it by hand. It also holds the source files those packages are generated from (see below). The server that answers the tools and all business data are not part of this repository.
 
@@ -14,7 +14,7 @@ Everyone who builds a plugin for BizPlug starts in this repository. First decide
 
 | Your idea | What you do here |
 | --- | --- |
-| **A business** that fits one of the 94 industries below (a yoga studio is Fitness & Gyms, a vegan restaurant is Restaurants & Food Service) | Nothing here: the business signs up at https://www.bizplug.ai/portal, picks its industry and gets its own plugin |
+| **A business** that fits one of the 95 industries below (a yoga studio is Fitness & Gyms, a vegan restaurant is Restaurants & Food Service) | Nothing here: the business signs up at https://www.bizplug.ai/portal, picks its industry and gets its own plugin |
 | **A new industry**: what its customers do, or the words its plugin needs, fit none of the industries | **One JSON file**, `community/industries/<slug>.json`. No code: the file defines the plugin, and BizPlug serves it. Steps below |
 | **Your own MCP server or tool** (open source, or one you host) | A package in `community/plugins/<name>/`: see [CONTRIBUTING.md](CONTRIBUTING.md) |
 
@@ -168,7 +168,7 @@ Not on GitHub? Use the forms instead: [Propose a card theme](https://github.com/
 
 ## Version 0.157.0
 
-All 94 plugins share one version. What changed in each:
+All 95 plugins share one version. What changed in each:
 
 - **0.157.0** (18 December 2026): Vacation rentals: with several homes, the first calendar shows which nights are free and no prices. Each home's own calendar keeps its prices.
 - **0.156.0** (18 December 2026): All property listings shows each home as a clear listing: a strip of key facts, a short lead with Read more, and a What this place offers list.
@@ -340,7 +340,7 @@ The plugins BizPlug serves besides the industry plugins, newest first, as on htt
 | [gener8tor Charlotte Startups for Investors](plugins/gener8tor-charlotte) | Startup directory | 2026-11-15 | Find the gBETA Charlotte startups that match your investment thesis. | `https://mcp.bizplug.ai/plugin/startups/gener8tor-charlotte` |
 | [Web Summit Qatar Startups for Investors](plugins/websummit-qatar) | Startup directory | 2026-11-14 | Find Web Summit Qatar 2026 startups that match your investment thesis. | `https://mcp.bizplug.ai/plugin/startups/websummit-qatar` |
 
-## The 94 industry plugins
+## The 95 industry plugins
 
 The standard plugin of each industry, as on https://www.bizplug.ai/plugins/industries. A business gets its own copy, built from its profile.
 
@@ -421,6 +421,7 @@ The standard plugin of each industry, as on https://www.bizplug.ai/plugins/indus
 | [Political Campaigns & Advocacy](plugins/political-campaigns) | Volunteer and event sign-ups | `https://mcp.bizplug.ai/plugin/political-campaigns` |
 | [Public Transit & Mobility](plugins/public-transit) | Service alerts and issue reports | `https://mcp.bizplug.ai/plugin/public-transit` |
 | [Coworking & Offices](plugins/coworking) | Desk and office availability and rates | `https://mcp.bizplug.ai/plugin/coworking` |
+| [Newsletters & Publications](plugins/newsletters) | Read, search and act on a newsletter | `https://mcp.bizplug.ai/plugin/newsletters` |
 | [School Clubs](plugins/school-clubs) | Find a club and see what is on | `https://mcp.bizplug.ai/plugin/school-clubs` |
 | [Startup Ecosystem Hubs](plugins/startup-ecosystem-hubs) | Programs, events and resources for founders | `https://mcp.bizplug.ai/plugin/startup-ecosystem-hubs` |
 

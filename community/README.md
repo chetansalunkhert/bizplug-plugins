@@ -22,6 +22,7 @@ A layout has `layout.json`, `layout.js`, `layout.css`, `preview-desktop.png` and
 - [`bicycle-shops.json`](industries/bicycle-shops.json)
 - [`estate-planning.json`](industries/estate-planning.json)
 - [`marinas.json`](industries/marinas.json)
+- [`newsletters.json`](industries/newsletters.json)
 - [`restaurant-reservations.json`](industries/restaurant-reservations.json)
 - [`school-clubs.json`](industries/school-clubs.json)
 - [`startup-ecosystem-hubs.json`](industries/startup-ecosystem-hubs.json)

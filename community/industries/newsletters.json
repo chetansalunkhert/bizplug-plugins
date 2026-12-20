@@ -1,0 +1,171 @@
+{
+  "$schema": "../../industries/industry.schema.json",
+  "slug": "newsletters",
+  "name": "Newsletters & Publications",
+  "group": "Community & public",
+  "engine": "track",
+  "title": "Read, search and act on a newsletter",
+  "tools": {
+    "lookup": "lookup_submission",
+    "request": "send_to_the_editors",
+    "status": "get_submission_status"
+  },
+  "noun": "submission",
+  "ask": "Which events in this month's issue are virtual or in Charlotte?",
+  "covers": "the newsletter's issues and what each one covers, the events, jobs and news it features, how often it comes out, how to subscribe, and how to submit an event, a job or a story or to sponsor it",
+  "rule": "Share only what the publisher has published in its issues and lists. Never invent an event's time or price, a job's details or a story's facts, and never promise that a submitted event, job or story will be published or that a sponsor will get a placement.",
+  "rules": [
+    "When a reader says who they are or what they want (role, city, topic), suggest up to three events, issues or jobs from the publisher's own lists, each with one line on why it fits and its own link.",
+    "Give an event's date, place and format exactly as published, with its registration link. If a start time or price is not published, say so.",
+    "Summarise an issue only from what it says. Mark anything else, such as background from the web, as not from the publisher.",
+    "End an answer with two or three short follow-up questions the reader could ask next, drawn from this publisher's issues, events and jobs.",
+    "Readers subscribe on the publisher's own sign-up page. Never sign anyone up in the chat."
+  ],
+  "who": "Newsletter publishers, trade and industry newsletters, association and community bulletins, and local events digests that want readers to search, filter and act on each issue in ChatGPT and Claude.",
+  "options": ["infoFirst"],
+  "example": { "business": "Triangle Tech Weekly", "item": "AI in Government Summit" },
+  "author": "Bart Cant",
+  "github": "bartrtl",
+  "icon": "Megaphone",
+  "accent": "aqua",
+  "cardTheme": "orchid",
+  "menuTitles": {
+    "question": "Ask the newsletter",
+    "news": "Latest & subscribe",
+    "request": "Submit or sponsor",
+    "lookup": "Find my submission",
+    "status": "Submission status"
+  },
+  "collections": [
+    {
+      "key": "issues",
+      "tool": "find_newsletter_issues",
+      "title": "Issues",
+      "noun": "issue",
+      "description": "Every issue of the newsletter: its date, main topic and highlights, with a link to read it in full.",
+      "ask": "What did last month's issue say about AI?",
+      "layout": "list",
+      "columns": [
+        { "key": "name", "label": "Issue", "type": "text", "search": true, "example": "Calendar Update: January" },
+        { "key": "date", "label": "Sent", "type": "date", "example": "2026-12-18" },
+        { "key": "topic", "label": "Main topic", "type": "choice", "filter": true, "search": true, "example": "Events" },
+        { "key": "highlights", "label": "Highlights", "type": "longtext", "search": true, "example": "Five events for January and February, a workforce report and ten open roles." },
+        { "key": "link", "label": "Read the issue", "type": "link", "example": "https://www.example.com/newsletter/january" }
+      ],
+      "sample": [
+        { "name": "Calendar Update: January", "date": "2026-12-18", "topic": "Events", "highlights": "Five events for January and February, a workforce report and ten open roles." },
+        { "name": "The AI issue", "date": "2026-11-20", "topic": "AI", "highlights": "How local agencies are buying AI, and three startups to watch." },
+        { "name": "Year in review", "date": "2026-10-23", "topic": "Industry", "highlights": "The year in hiring, funding and new offices." }
+      ]
+    },
+    {
+      "key": "featured_events",
+      "tool": "find_featured_events",
+      "title": "Events",
+      "noun": "event",
+      "description": "The events the newsletter features: date, city, in person or online, what it is and where to register.",
+      "ask": "Is there anything virtual in January?",
+      "layout": "list",
+      "columns": [
+        { "key": "name", "label": "Event", "type": "text", "search": true, "example": "AI in Government Summit" },
+        { "key": "date", "label": "Date", "type": "date", "example": "2027-01-28" },
+        { "key": "city", "label": "City", "type": "choice", "filter": true, "search": true, "example": "Raleigh" },
+        { "key": "format", "label": "Format", "type": "choice", "filter": true, "example": "In person" },
+        { "key": "about", "label": "What it is", "type": "longtext", "search": true, "example": "Public-sector and industry leaders on AI policy, workforce and service delivery." },
+        { "key": "host", "label": "Host", "type": "text", "example": "Triangle Tech Weekly" },
+        { "key": "link", "label": "Register", "type": "link", "example": "https://www.example.com/events/ai-summit" }
+      ],
+      "sample": [
+        { "name": "AI in Government Summit", "date": "2027-01-28", "city": "Raleigh", "format": "In person", "about": "Public-sector and industry leaders on AI policy, workforce and service delivery." },
+        { "name": "Young professionals info session", "date": "2027-01-14", "city": "Online", "format": "Virtual", "about": "How the network works: programming, mentors and discounted events." },
+        { "name": "Members' lunch", "date": "2027-01-20", "city": "Charlotte", "format": "In person", "about": "A free lunch for future members. Open to non-members." }
+      ]
+    },
+    {
+      "key": "jobs",
+      "tool": "find_featured_jobs",
+      "title": "Jobs",
+      "noun": "job",
+      "description": "The open roles the newsletter features, by company and kind of work, with a link to apply.",
+      "ask": "Any data or AI jobs in this issue?",
+      "layout": "list",
+      "columns": [
+        { "key": "name", "label": "Role", "type": "text", "search": true, "example": "Data Analytics Specialist" },
+        { "key": "company", "label": "Company", "type": "text", "search": true, "example": "Example City" },
+        { "key": "category", "label": "Kind of work", "type": "choice", "filter": true, "example": "Data & AI" },
+        { "key": "location", "label": "Where", "type": "text", "example": "Charlotte, NC" },
+        { "key": "link", "label": "Apply", "type": "link", "example": "https://www.example.com/jobs/123" }
+      ],
+      "sample": [
+        { "name": "Data Analytics Specialist", "company": "Example City", "category": "Data & AI", "location": "Charlotte, NC" },
+        { "name": "Software Engineer III", "company": "Example Bank", "category": "Engineering", "location": "Raleigh, NC" },
+        { "name": "IT Governance Analyst", "company": "Example Health", "category": "Public sector", "location": "Durham, NC" }
+      ]
+    }
+  ],
+  "forms": [
+    {
+      "key": "submit_an_event",
+      "title": "Submit an event",
+      "when": "A reader or organizer wants an event listed in a coming issue.",
+      "fields": [
+        { "key": "event_name", "label": "Event", "type": "text", "required": true },
+        { "key": "event_date", "label": "Date", "type": "date", "required": true },
+        { "key": "city", "label": "City", "type": "text" },
+        { "key": "format", "label": "Format", "type": "select", "options": ["In person", "Virtual", "Both"] },
+        { "key": "event_link", "label": "Registration page", "type": "text" },
+        { "key": "about", "label": "What it is", "type": "textarea", "required": true }
+      ],
+      "done": "The editors decide what goes in each issue and reply by email."
+    },
+    {
+      "key": "sponsor_the_newsletter",
+      "title": "Advertise or sponsor",
+      "when": "A company asks about sponsoring the newsletter or paying for a listing.",
+      "fields": [
+        { "key": "company_name", "label": "Company", "type": "text", "required": true },
+        { "key": "interest", "label": "Interested in", "type": "select", "required": true, "options": ["Issue sponsorship", "Featured event", "Featured job", "Something else"] },
+        { "key": "timing", "label": "When", "type": "text" },
+        { "key": "message", "label": "What you have in mind", "type": "textarea", "required": true }
+      ],
+      "done": "The team replies with options and prices by email."
+    },
+    {
+      "key": "send_a_story",
+      "title": "Send a story or a tip",
+      "when": "A reader shares news, a job opening or a story idea for the newsletter.",
+      "fields": [
+        { "key": "headline", "label": "In one line", "type": "text", "required": true },
+        { "key": "kind", "label": "It is", "type": "select", "options": ["News", "Job opening", "Story idea"] },
+        { "key": "details", "label": "Details", "type": "textarea", "required": true },
+        { "key": "source_link", "label": "Link", "type": "text" }
+      ],
+      "done": "The editors read every tip. Sending one does not mean it will run."
+    }
+  ],
+  "page": {
+    "headline": "Let readers ask your newsletter, not scroll it",
+    "problem": "A newsletter is a long scroll read on a phone. Readers skim it, miss the event that fit them, and can't ask it anything. When they ask ChatGPT or Claude instead, they get answers from elsewhere, not from your issues.",
+    "valueProps": [
+      "Every issue, searchable::Readers ask in their own words and get answers from your issues, with a link to read each one.",
+      "Events and jobs they can filter::By city, format, kind of work or topic, each with its own registration or apply link.",
+      "Submissions and sponsors come to you::Events, tips and sponsorship requests arrive at your inbox, and your editors decide."
+    ],
+    "moments": [
+      "The issue just landed::A reader asks what's in it for a founder, and gets three picks with one line each.",
+      "Planning the month::They ask what's virtual or in their city, and get the dates and registration links.",
+      "Looking for work::They ask for data jobs, and get the roles this issue features, with links to apply.",
+      "An organizer with an event::They send its details, and your editors get them by email."
+    ],
+    "journeys": [
+      "Ask what's in this issue",
+      "Find an event by city or format",
+      "Browse featured jobs",
+      "Submit an event or sponsor"
+    ],
+    "faqs": [
+      "Does it replace our email?::No. You keep sending it. The plugin lets readers search, filter and ask about what you sent.",
+      "Who decides what is published?::Your editors. Submissions and sponsorship requests go to you, and nothing is promised in the chat."
+    ]
+  }
+}

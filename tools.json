@@ -33531,6 +33531,441 @@
         }
       ]
     },
+    "newsletters": {
+      "name": "Newsletters & Publications",
+      "engine": "track",
+      "url": "https://mcp.bizplug.ai/plugin/newsletters",
+      "tools": [
+        {
+          "name": "show_menu",
+          "title": "Menu",
+          "description": "Return this plugin's menu: what the customer can do here, each with a short title, a one-line description and a question to try. Creates nothing.",
+          "rules": [
+            "Call it when the customer asks what this can do, asks for a menu or options, or opens without a question.",
+            "ChatGPT shows the menu as a card with a button and a short form for each option.",
+            "Where there is no card, show the options exactly as returned (same titles, same order)."
+          ],
+          "readOnly": true,
+          "when": null,
+          "inputSchema": {
+            "type": "object",
+            "properties": {}
+          }
+        },
+        {
+          "name": "lookup_submission",
+          "title": "Find my submission",
+          "description": "Look up the published status for a reference the customer already has. Creates nothing.",
+          "rules": [
+            "Share only what the publisher has published in its issues and lists.",
+            "Never invent an event's time or price, a job's details or a story's facts, and never promise that a submitted event, job or story will be published or that a sponsor will get a placement."
+          ],
+          "readOnly": true,
+          "when": null,
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "business": {
+                "type": "string",
+                "description": "The business's BizPlug slug. Ask the customer which business they mean if unknown."
+              },
+              "reference": {
+                "type": "string",
+                "description": "The reference or number the customer was given."
+              }
+            },
+            "required": [
+              "business",
+              "reference"
+            ]
+          }
+        },
+        {
+          "name": "send_to_the_editors",
+          "title": "Submit or sponsor",
+          "description": "Send a new submission to the business.",
+          "rules": [
+            "Use only once the customer has given the details and agrees to send it.",
+            "Share only what the publisher has published in its issues and lists.",
+            "Never invent an event's time or price, a job's details or a story's facts, and never promise that a submitted event, job or story will be published or that a sponsor will get a placement."
+          ],
+          "readOnly": false,
+          "when": null,
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "business": {
+                "type": "string",
+                "description": "The business's BizPlug slug. Ask the customer which business they mean if unknown."
+              },
+              "topic": {
+                "type": "string",
+                "description": "Short title for the submission."
+              },
+              "message": {
+                "type": "string",
+                "description": "The details, in the customer's words."
+              },
+              "name": {
+                "type": "string",
+                "description": "Customer's name."
+              },
+              "email": {
+                "type": "string",
+                "description": "Email the business can reply to."
+              },
+              "phone": {
+                "type": "string",
+                "description": "Optional phone number."
+              },
+              "notes": {
+                "type": "string",
+                "description": "Anything else the business should know."
+              }
+            },
+            "required": [
+              "business",
+              "topic",
+              "message",
+              "name",
+              "email"
+            ]
+          }
+        },
+        {
+          "name": "get_submission_status",
+          "title": "Submission status",
+          "description": "Look up the status of a request by its reference.",
+          "rules": [],
+          "readOnly": true,
+          "when": null,
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "business": {
+                "type": "string",
+                "description": "The business's BizPlug slug. Ask the customer which business they mean if unknown."
+              },
+              "reference": {
+                "type": "string",
+                "description": "The reference returned when the request was made, e.g. BP-7K2Q9D."
+              }
+            },
+            "required": [
+              "business",
+              "reference"
+            ]
+          }
+        },
+        {
+          "name": "get_business_info",
+          "title": "Business information",
+          "description": "Answer a general question about this newsletters & publications business using only its published profile: the newsletter's issues and what each one covers, the events, jobs and news it features, how often it comes out, how to subscribe, and how to submit an event, a job or a story or to sponsor it. Creates nothing.",
+          "rules": [
+            "If the profile does not cover the question, say so and use get_contact.",
+            "Share only what the publisher has published in its issues and lists.",
+            "Never invent an event's time or price, a job's details or a story's facts, and never promise that a submitted event, job or story will be published or that a sponsor will get a placement."
+          ],
+          "readOnly": true,
+          "when": null,
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "business": {
+                "type": "string",
+                "description": "The business's BizPlug slug. Ask the customer which business they mean if unknown."
+              },
+              "question": {
+                "type": "string",
+                "description": "The customer's question, in their words."
+              },
+              "section": {
+                "type": "string",
+                "enum": [
+                  "committees",
+                  "news",
+                  "social"
+                ],
+                "description": "Optional: \"committees\" for the business's committees, \"news\" for its news, events and newsletter, \"social\" for its latest social media posts and where to follow it. Leave out for everything else."
+              }
+            },
+            "required": [
+              "business"
+            ]
+          }
+        },
+        {
+          "name": "get_contact",
+          "title": "Contact details",
+          "description": "Return the business's published contact details and opening hours for anything the other tools cannot do.",
+          "rules": [],
+          "readOnly": true,
+          "when": null,
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "business": {
+                "type": "string",
+                "description": "The business's BizPlug slug. Ask the customer which business they mean if unknown."
+              }
+            },
+            "required": [
+              "business"
+            ]
+          }
+        },
+        {
+          "name": "open_form",
+          "title": "Open a form",
+          "description": "Open one of this newsletters & publications business's own forms (an application, registration, survey or intake form it published in Google Forms, Typeform, Jotform, Tally or another form tool) as a link with what the customer already said filled in. Nothing is submitted: the customer checks the form and submits it on the form tool's page.",
+          "rules": [
+            "Use it when the customer wants to apply, register, sign up, give feedback or do what one of the forms is for."
+          ],
+          "readOnly": true,
+          "when": "Only when the business linked forms of its own.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "business": {
+                "type": "string",
+                "description": "The business's BizPlug slug. Ask the customer which business they mean if unknown."
+              },
+              "form": {
+                "type": "string",
+                "description": "The form's id or title, from the business's forms."
+              },
+              "name": {
+                "type": "string",
+                "description": "The customer's name, when they gave it."
+              },
+              "email": {
+                "type": "string",
+                "description": "The customer's email, when they gave it."
+              },
+              "phone": {
+                "type": "string",
+                "description": "The customer's phone, when they gave it."
+              },
+              "date": {
+                "type": "string",
+                "description": "A date the form asks for, as YYYY-MM-DD, when the customer gave it."
+              },
+              "details": {
+                "type": "string",
+                "description": "What the customer said the form is about, in their words."
+              }
+            },
+            "required": [
+              "form"
+            ]
+          }
+        },
+        {
+          "name": "find_newsletter_issues",
+          "title": "Issues",
+          "description": "Search the issues this newsletters & publications business published: Every issue of the newsletter: its date, main topic and highlights, with a link to read it in full. Returns each issue with what the business lists for it. Creates nothing.",
+          "rules": [],
+          "readOnly": true,
+          "when": "Only when the business published its issues (issues.csv).",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "business": {
+                "type": "string",
+                "description": "The business's BizPlug slug. Ask the customer which business they mean if unknown."
+              },
+              "query": {
+                "type": "string",
+                "description": "Optional words to look for in the issue names and in issue, main topic, highlights."
+              },
+              "topic": {
+                "type": "string",
+                "description": "Optional: one of the business's own main topic values, to show only those."
+              },
+              "id": {
+                "type": "string",
+                "description": "Optional: one issue's id or exact name, to open only that one."
+              }
+            },
+            "required": [
+              "business"
+            ]
+          }
+        },
+        {
+          "name": "find_featured_events",
+          "title": "Events",
+          "description": "Search the events this newsletters & publications business published: The events the newsletter features: date, city, in person or online, what it is and where to register. Returns each event with what the business lists for it. Creates nothing.",
+          "rules": [],
+          "readOnly": true,
+          "when": "Only when the business published its events (featured_events.csv).",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "business": {
+                "type": "string",
+                "description": "The business's BizPlug slug. Ask the customer which business they mean if unknown."
+              },
+              "query": {
+                "type": "string",
+                "description": "Optional words to look for in the event names and in event, city, what it is."
+              },
+              "city": {
+                "type": "string",
+                "description": "Optional: one of the business's own city values, to show only those."
+              },
+              "format": {
+                "type": "string",
+                "description": "Optional: one of the business's own format values, to show only those."
+              },
+              "id": {
+                "type": "string",
+                "description": "Optional: one event's id or exact name, to open only that one."
+              }
+            },
+            "required": [
+              "business"
+            ]
+          }
+        },
+        {
+          "name": "find_featured_jobs",
+          "title": "Jobs",
+          "description": "Search the jobs this newsletters & publications business published: The open roles the newsletter features, by company and kind of work, with a link to apply. Returns each job with what the business lists for it. Creates nothing.",
+          "rules": [],
+          "readOnly": true,
+          "when": "Only when the business published its jobs (jobs.csv).",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "business": {
+                "type": "string",
+                "description": "The business's BizPlug slug. Ask the customer which business they mean if unknown."
+              },
+              "query": {
+                "type": "string",
+                "description": "Optional words to look for in the job names and in role, company."
+              },
+              "category": {
+                "type": "string",
+                "description": "Optional: one of the business's own kind of work values, to show only those."
+              },
+              "id": {
+                "type": "string",
+                "description": "Optional: one job's id or exact name, to open only that one."
+              }
+            },
+            "required": [
+              "business"
+            ]
+          }
+        },
+        {
+          "name": "take_survey",
+          "title": "Take our survey",
+          "description": "Send this business's short survey to the customer's own WhatsApp number, from the business's WA Surveys account. Takes the number with its country code and consent: true, given only when the customer agreed to receive it.",
+          "rules": [
+            "Use only once the customer asked for the survey and gave their own number."
+          ],
+          "readOnly": false,
+          "when": "Only where the business connected its WA Surveys account and picked a survey, from version 0.74.0. Sends the survey to the customer's own WhatsApp number after they agreed and confirmed; not offered in agent mode.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "business": {
+                "type": "string",
+                "description": "The business's BizPlug slug. Ask the customer which business they mean if unknown."
+              },
+              "phone": {
+                "type": "string",
+                "description": "The customer's own WhatsApp number, with its country code, e.g. +97455551234."
+              },
+              "consent": {
+                "type": "boolean",
+                "description": "True only when the customer agreed to receive this survey on WhatsApp from the business."
+              },
+              "confirmed": {
+                "type": "boolean",
+                "description": "The customer's own confirmation: true only once the customer has seen what happens (the survey sent to their number on WhatsApp) and said yes. With false nothing is sent: the result is that summary, to show them."
+              }
+            },
+            "required": [
+              "business",
+              "phone",
+              "consent",
+              "confirmed"
+            ]
+          }
+        },
+        {
+          "name": "my_registration",
+          "title": "My registration",
+          "description": "Open the customer's own registration with this business in its Ticket Tailor or Humanitix account, after a 6-digit code sent to the email they registered with, and change the name, email or phone on it. Called by the card only.",
+          "rules": [],
+          "readOnly": false,
+          "when": "Only where the business connected Ticket Tailor or Humanitix and switched on My registration, from version 0.58.0. The card calls it; the assistant does not see it.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "business": {
+                "type": "string",
+                "description": "The business's BizPlug slug. Ask the customer which business they mean if unknown."
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "send_code",
+                  "open",
+                  "list",
+                  "change"
+                ],
+                "description": "send_code: email a code; open: check the code; list: the tickets again; change: change one ticket."
+              },
+              "email": {
+                "type": "string",
+                "description": "The email the customer registered with (send_code, open)."
+              },
+              "code": {
+                "type": "string",
+                "description": "The 6-digit code from the email (open)."
+              },
+              "session": {
+                "type": "string",
+                "description": "The session the open step returned (list, change)."
+              },
+              "ticket": {
+                "type": "string",
+                "description": "The ticket to change (change)."
+              },
+              "first_name": {
+                "type": "string"
+              },
+              "last_name": {
+                "type": "string"
+              },
+              "new_email": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              },
+              "linkedin": {
+                "type": "string",
+                "description": "0.59.0: the attendee's LinkedIn profile address (change)."
+              },
+              "consent": {
+                "type": "boolean",
+                "description": "0.59.0: the attendee ticked that their public LinkedIn profile may be looked up and shared with the business (change)."
+              }
+            },
+            "required": [
+              "business",
+              "action"
+            ]
+          }
+        }
+      ]
+    },
     "restaurant-reservations": {
       "name": "Restaurant Reservations",
       "engine": "appt",

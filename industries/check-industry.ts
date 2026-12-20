@@ -1142,6 +1142,13 @@ const RULES: IndustryFileRules = {
       "about": "visitor berths and nightly rates, boat length limits, fuel, water and shore power, showers and laundry, haul-out and the harbour area. Is there a visitor berth for a 12 m sailboat this Friday and Saturday?"
     },
     {
+      "slug": "newsletters",
+      "name": "Newsletters & Publications",
+      "group": "Community & public",
+      "engine": "track",
+      "about": "the newsletter's issues and what each one covers, the events, jobs and news it features, how often it comes out, how to subscribe, and how to submit an event, a job or a story or to sponsor it. Which events in this month's issue are virtual or in Charlotte?"
+    },
+    {
       "slug": "restaurant-reservations",
       "name": "Restaurant Reservations",
       "group": "Retail & food",

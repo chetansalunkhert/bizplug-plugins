@@ -1,6 +1,6 @@
 # Plugin packages
 
-BizPlug's plugins, one folder each: the 94 industry plugins and 2 startup directories. These folders are generated from the BizPlug website on each release, so please do not change them. Plugins from collaborators are in [`community/plugins/`](../community); to add yours, see [Contribute a plugin](#contribute-a-plugin). To propose a new industry, see [INDUSTRIES.md](../INDUSTRIES.md).
+BizPlug's plugins, one folder each: the 95 industry plugins and 2 startup directories. These folders are generated from the BizPlug website on each release, so please do not change them. Plugins from collaborators are in [`community/plugins/`](../community); to add yours, see [Contribute a plugin](#contribute-a-plugin). To propose a new industry, see [INDUSTRIES.md](../INDUSTRIES.md).
 
 ## What is in a package
 
@@ -103,6 +103,7 @@ To try a plugin first, add its MCP server URL as a plugin in ChatGPT (Plugins, t
 | [`political-campaigns/`](political-campaigns) | Political Campaigns & Advocacy: Volunteer and event sign-ups | `https://mcp.bizplug.ai/plugin/political-campaigns` |
 | [`public-transit/`](public-transit) | Public Transit & Mobility: Service alerts and issue reports | `https://mcp.bizplug.ai/plugin/public-transit` |
 | [`coworking/`](coworking) | Coworking & Offices: Desk and office availability and rates | `https://mcp.bizplug.ai/plugin/coworking` |
+| [`newsletters/`](newsletters) | Newsletters & Publications: Read, search and act on a newsletter | `https://mcp.bizplug.ai/plugin/newsletters` |
 | [`school-clubs/`](school-clubs) | School Clubs: Find a club and see what is on | `https://mcp.bizplug.ai/plugin/school-clubs` |
 | [`startup-ecosystem-hubs/`](startup-ecosystem-hubs) | Startup Ecosystem Hubs: Programs, events and resources for founders | `https://mcp.bizplug.ai/plugin/startup-ecosystem-hubs` |
 
