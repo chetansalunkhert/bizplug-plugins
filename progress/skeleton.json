@@ -1,0 +1,15 @@
+{
+  "id": "skeleton",
+  "name": "Skeleton",
+  "version": "1.0.0",
+  "author": "BizPlug",
+  "description": "Grey shapes of a picture and three lines of text, dimming in turn. For cards that mostly show lists.",
+  "width": 112,
+  "height": 36,
+  "parts": [
+    {"shape":"rect","color":"muted","x":0,"y":0,"w":36,"h":36,"round":7,"motion":{"kind":"fade","ms":1800}},
+    {"shape":"rect","color":"muted","x":46,"y":2,"w":64,"h":7,"round":3.5,"motion":{"kind":"fade","ms":1800,"delay":150}},
+    {"shape":"rect","color":"muted","x":46,"y":14,"w":64,"h":7,"round":3.5,"motion":{"kind":"fade","ms":1800,"delay":300}},
+    {"shape":"rect","color":"muted","x":46,"y":26,"w":40,"h":7,"round":3.5,"motion":{"kind":"fade","ms":1800,"delay":450}}
+  ]
+}

@@ -6,19 +6,20 @@ This page is generated with the rest of the repository, so please do not edit it
 
 ## The indicators
 
-| Indicator | id | Version | What it is | By | Size |
-| --- | --- | --- | --- | --- | --- |
-| [Dots](progress/dots.json) | `dots` | 1.0.0 | Three dots that hop one after another, with a thin line along the top. The card's standard. | BizPlug | 33 x 18 |
-| [Ring](progress/ring.json) | `ring` | 1.0.0 | A quarter turn of light going round a ring. Quiet and familiar: it suits any business. | BizPlug | 28 x 28 |
-| [Track](progress/track.json) | `track` | 1.0.0 | A bar that slides from side to side in its track. For people who expect a progress bar. | BizPlug | 112 x 12 |
-| [Equaliser](progress/equaliser.json) | `equaliser` | 1.0.0 | Five bars that rise and fall like music. Lively: events, venues, studios and radio. | BizPlug | 44 x 26 |
-| [Orbit](progress/orbit.json) | `orbit` | 1.0.0 | Two small moons around a centre, at their own pace. For science, technology and startups. | BizPlug | 36 x 36 |
-| [Ripple](progress/ripple.json) | `ripple` | 1.0.0 | Rings that spread from a point and fade, like a drop in water. Calm: spas, clinics and stays. | BizPlug | 36 x 36 |
-| [Heartbeat](progress/heartbeat.json) | `heartbeat` | 1.0.0 | A light that runs along a pulse line. For health, fitness and live services. | BizPlug | 96 x 28 |
-| [Tiles](progress/tiles.json) | `tiles` | 1.0.0 | Four tiles that light up in turn, round the clock. Tidy: shops, property and offices. | BizPlug | 28 x 28 |
-| [Convoy](progress/convoy.json) | `convoy` | 1.0.0 | Small bars that pass by one after another. For delivery, travel, transport and trades. | BizPlug | 104 x 16 |
+| In motion | Indicator | id | Version | What it is | By | Size |
+| --- | --- | --- | --- | --- | --- | --- |
+| <img src="progress/pictures/dots.svg" width="180" alt="Dots, moving"> | [Dots](progress/dots.json) | `dots` | 1.0.0 | Three dots that hop one after another, with a thin line along the top. The card's standard. | BizPlug | 33 x 18 |
+| <img src="progress/pictures/ring.svg" width="180" alt="Ring, moving"> | [Ring](progress/ring.json) | `ring` | 1.0.0 | A quarter turn of light going round a ring. Quiet and familiar: it suits any business. | BizPlug | 28 x 28 |
+| <img src="progress/pictures/track.svg" width="180" alt="Track, moving"> | [Track](progress/track.json) | `track` | 1.0.0 | A bar that slides from side to side in its track. For people who expect a progress bar. | BizPlug | 112 x 12 |
+| <img src="progress/pictures/equaliser.svg" width="180" alt="Equaliser, moving"> | [Equaliser](progress/equaliser.json) | `equaliser` | 1.0.0 | Five bars that rise and fall like music. Lively: events, venues, studios and radio. | BizPlug | 44 x 26 |
+| <img src="progress/pictures/orbit.svg" width="180" alt="Orbit, moving"> | [Orbit](progress/orbit.json) | `orbit` | 1.0.0 | Two small moons around a centre, at their own pace. For science, technology and startups. | BizPlug | 36 x 36 |
+| <img src="progress/pictures/ripple.svg" width="180" alt="Ripple, moving"> | [Ripple](progress/ripple.json) | `ripple` | 1.0.0 | Rings that spread from a point and fade, like a drop in water. Calm: spas, clinics and stays. | BizPlug | 36 x 36 |
+| <img src="progress/pictures/heartbeat.svg" width="180" alt="Heartbeat, moving"> | [Heartbeat](progress/heartbeat.json) | `heartbeat` | 1.0.0 | A light that runs along a pulse line. For health, fitness and live services. | BizPlug | 96 x 28 |
+| <img src="progress/pictures/tiles.svg" width="180" alt="Tiles, moving"> | [Tiles](progress/tiles.json) | `tiles` | 1.0.0 | Four tiles that light up in turn, round the clock. Tidy: shops, property and offices. | BizPlug | 28 x 28 |
+| <img src="progress/pictures/convoy.svg" width="180" alt="Convoy, moving"> | [Convoy](progress/convoy.json) | `convoy` | 1.0.0 | Small bars that pass by one after another. For delivery, travel, transport and trades. | BizPlug | 104 x 16 |
+| <img src="progress/pictures/skeleton.svg" width="180" alt="Skeleton, moving"> | [Skeleton](progress/skeleton.json) | `skeleton` | 1.0.0 | Grey shapes of a picture and three lines of text, dimming in turn. For cards that mostly show lists. | BizPlug | 112 x 36 |
 
-See them move: `npx tsx progress/preview.ts` writes one page with all of them, and they are on https://www.bizplug.ai/developers.
+The pictures show them larger than in the card, in one set of colours; a card uses the business's own. They stand still if your computer is set to reduce motion. `npx tsx progress/preview.ts` writes one page with all of them in four sets of colours, and they are on https://www.bizplug.ai/developers too.
 
 ## What an indicator is
 
@@ -91,7 +92,7 @@ A shape may have one `motion`: `{ "kind": "pulse", "ms": 1200, "delay": 200 }`. 
 ## Add one
 
 1. Fork this repository and make a branch, for example `progress/lighthouse`.
-2. Copy a file in `progress/`, name it after your `id` and change it. Add nothing else.
+2. Copy a file in `progress/`, name it after your `id` and change it. Add nothing else: its picture in `progress/pictures/` is made for you after the merge.
 3. Check it: `npx tsx progress/check-progress.ts progress/<id>.json`.
 4. See it move, in three themes and on a light card: `npx tsx progress/preview.ts progress/<id>.json` prints the page to open. Look at it with motion turned off on your computer too.
 5. Open a pull request against `main` with the check's output and a screenshot or a short recording. The **Check in-progress indicators** workflow runs the same check, and the BizPlug team reviews it.

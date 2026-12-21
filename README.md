@@ -64,7 +64,7 @@ ACTIVITIES.md        things a customer does in the card (a poll, a check, clips,
 ANIMATIONS.md        moving pictures for the card, as data, and the kit to make one
 plugins/             BizPlug's plugin packages, one folder each (plugins/README.md)
 themes/              one JSON file per card theme, check-theme.ts and preview.ts (themes/README.md)
-progress/            one JSON file per in-progress indicator, check-progress.ts and preview.ts
+progress/            one JSON file per in-progress indicator, their moving pictures, check-progress.ts and preview.ts
 industries/          check-industry.ts, test-industry.ts and an example, for writing and testing a new industry (INDUSTRIES.md)
 layouts/             BizPlug's menu layouts, the template, check-layout.ts, preview.ts and sample businesses
 integrations/        partner integrations: the stay/1 contract, its OpenAPI file, check-listing.ts and examples (integrations/README.md)

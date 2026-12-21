@@ -100,6 +100,10 @@ export const PROGRESS_INDICATORS: ProgressIndicator[] = [
     { shape: "rect", color: "line", x: 0, y: 13, w: 104, h: 2, round: 1 },
     ...around(3, (i): ProgressPart => ({ shape: "rect", color: i === 1 ? "a2" : "a1", x: 0, y: 3, w: 16, h: 8, round: 2.5, motion: { kind: "travel", ms: 2400, delay: i * 800, by: 88 } })),
   ] },
+  { id: "skeleton", name: "Skeleton", ...own, description: "Grey shapes of a picture and three lines of text, dimming in turn. For cards that mostly show lists.", width: 112, height: 36, parts: [
+    { shape: "rect", color: "muted", x: 0, y: 0, w: 36, h: 36, round: 7, motion: { kind: "fade", ms: 1800 } },
+    ...[64, 64, 40].map((w, i): ProgressPart => ({ shape: "rect", color: "muted", x: 46, y: 2 + i * 12, w, h: 7, round: 3.5, motion: { kind: "fade", ms: 1800, delay: 150 + i * 150 } })),
+  ] },
 ];
 
 const num = (v: unknown, min: number, max: number): v is number => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
