@@ -290,8 +290,8 @@ https`, a failure that only a local run has. The listing file passes `bizplug in
 ## Not verified against a live Guesty account
 
 Read from Guesty's Open API reference (open-api-docs.guesty.com) and tested against recorded answers. **No call was
-made to Guesty.** Marked `[verify]` in the code, and to confirm with a sandbox account before a business relies on
-it:
+made to Guesty.** Marked `[verify]` in the code, and to confirm with a real account and a test listing before a
+business relies on it. [`docs/live-test-checklist.md`](docs/live-test-checklist.md) says how to check each one:
 
 - the calendar's envelope (`{ data: { days } }`), the reservations list's envelope, and `ids` as comma-separated;
 - the guest total as the sum of `invoiceItems` (on a listing with exclusive taxes);
