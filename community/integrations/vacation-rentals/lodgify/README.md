@@ -117,8 +117,14 @@ Each choice names the Lodgify documentation page it rests on; the facts themselv
   rest on Lodgify's documentation, not on a live account (see the list below, points 1 and 2).
 - **Signed "quoteable"** is given only when all of this holds: Lodgify answered a quote that could be read; every
   night is in a free period and in no other; the rates were read, list a rate for the arrival day, and the stay is
-  not shorter than its shortest stay; and the quote is in the connection's currency. When the rates fail, cannot be
-  read or list nothing for the arrival day, the answer is `unknown`.
+  not shorter than its shortest stay; the arrival is within the host's advance notice and booking window; and the
+  quote is in the connection's currency. When the rates fail, cannot be read or list nothing for the arrival day, the
+  answer is `unknown`.
+- **Advance notice and booking window** come from the rate settings (`advance_notice_days`, `advance_notice_hours`,
+  `booking_window_days`). A stay outside them is `unknown`, not signed unavailable, because the days are counted in
+  UTC and can be one off for the rental. Zero or less is read as no limit. When the settings cannot be read, neither
+  limit is applied. The calendar does not show them: a day can look free there and not be quoted.
+- **Adults-only room types** (`adults_only`) are not quoted for a stay with children: the answer is `unknown`.
 - **Rules**: check-in and check-out hours from the rate settings (reference/ratesettings-v2), and "pets not allowed"
   when the room type says so. "Pets allowed" is never said, because the quote is asked without pets.
 - **Guests**: `stay/1` has adults and children. They are sent as Lodgify's `guest_breakdown.adults` and `.children`;
@@ -291,8 +297,10 @@ it:
    available. When it is known, `DayState` `edge` in `src/mapping.ts` goes one way or the other.
 2. **Whether Lodgify's quote checks the stay.** The error names `PropertyNotAvailable`, `MinStayRequired` and
    `MaxStayExceeded` exist, but no page says the quote answers them, as an error or as a warning, nor whether it checks
-   advance notice, the booking window, preparation days or days closed to arrival. The adapter checks taken nights and
-   the shortest stay itself; a rule that is in neither (a maximum stay, advance notice) would be quoted.
+   advance notice, the booking window, preparation days or days closed to arrival. The adapter checks taken nights, the
+   shortest stay, advance notice and the booking window itself; a rule that is in neither (a maximum stay, preparation
+   days) would be quoted. Also to confirm: that 0 means no limit, that notice in days and in hours are two separate
+   limits and not added together, and that `adults_only` is set the way the host sees it.
 3. **The quote's total.** That `total` is what the guest pays, whether `discount` is already taken off `rent`, whether
    `security_deposit` is in `total`, whether a fee, a tax or the rent can be negative, and what `reservation_deposit`
    means for the guest. Where the parts do not add up, the quote is `unknown`.

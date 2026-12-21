@@ -48,6 +48,8 @@ export type Unit = {
   currency: string | null;
   /** Only `false` is passed on (rulesOf). */
   petsAllowed: boolean | null;
+  /** The room type takes no children: a stay with children is not quoted. */
+  adultsOnly: boolean;
 };
 
 /** The guests a room type takes, or null when Lodgify gives none ("Maximum number of people the room can host"). */
@@ -76,6 +78,7 @@ export function unitsOf(p: LodgifyProperty, rooms: LodgifyRoom[]): Unit[] {
       ...(photo ? { photo } : {}),
       currency: typeof p.currency_code === "string" && CURRENCY.test(p.currency_code) ? p.currency_code : null,
       petsAllowed: typeof r.pets_allowed === "boolean" ? r.pets_allowed : null,
+      adultsOnly: r.adults_only === true,
     });
   }
   return out;
@@ -209,15 +212,32 @@ export function nightsOf(days: Map<number, DayState>, checkIn: string, checkOut:
 }
 
 /**
- * Up to three stays of the same length near the one asked whose every night Lodgify marks free and that are not
- * shorter than the arrival day's shortest rate. Unsigned suggestions: BizPlug quotes one only after a new quote.
+ * The first and last day a guest may arrive on when booking now, by the host's rate settings; null where they set no
+ * limit. Zero, a negative number or anything else that is not a whole number is no limit. Days are UTC days, as
+ * everywhere in this adapter, so at the edge this can be a day off for the rental: such a stay is not quoted, never
+ * signed as unavailable. Notice in days and in hours are two limits, and the later one counts.
  */
-export function alternatives(days: Map<number, DayState>, rates: Rates, checkIn: string, checkOut: string, earliest: number) {
+export function arrivalWindow(settings: LodgifySettings | null, nowMs: number): { first: number | null; last: number | null } {
+  const limit = (v: unknown) => (Number.isSafeInteger(v) && (v as number) > 0 ? (v as number) : null);
+  const today = Math.floor(nowMs / DAY_MS);
+  const days = limit(settings?.advance_notice_days);
+  const hours = limit(settings?.advance_notice_hours);
+  const window = limit(settings?.booking_window_days);
+  const firsts = [...(days !== null ? [today + days] : []), ...(hours !== null ? [Math.ceil((nowMs + hours * 3600_000) / DAY_MS)] : [])];
+  return { first: firsts.length ? Math.max(...firsts) : null, last: window !== null ? today + window : null };
+}
+
+/**
+ * Up to three stays of the same length near the one asked whose every night Lodgify marks free, that are not
+ * shorter than the arrival day's shortest rate and that arrive from `earliest` to `latest` (null: no limit).
+ * Unsigned suggestions: BizPlug quotes one only after a new quote.
+ */
+export function alternatives(days: Map<number, DayState>, rates: Rates, checkIn: string, checkOut: string, earliest: number, latest: number | null = null) {
   const nights = dayNo(checkOut) - dayNo(checkIn);
   const out: { check_in: string; check_out: string }[] = [];
   for (const shift of [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7]) {
     const s = dayNo(checkIn) + shift;
-    if (s < earliest) continue;
+    if (s < earliest || (latest !== null && s > latest)) continue;
     const ci = isoDay(s);
     const co = isoDay(s + nights);
     if (!covered(days, ci, co) || nightsOf(days, ci, co) !== "free") continue;

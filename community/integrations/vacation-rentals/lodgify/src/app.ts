@@ -9,7 +9,7 @@ import { AdapterError, bad, cap, createKit, createStayApp, json, type AdapterMod
 import { loadConfig } from "./config.ts";
 import { LodgifyClient, LodgifyError, LodgifyRateLimited, type LodgifyProperty } from "./lodgify.ts";
 import { isoDigits, priceable } from "./money.ts";
-import { alternatives, bookingHost, bookingPage, calendarDays, covered, DATE, dayNo, daysOf, isoDay, isoSeconds, minNights, nightsOf, ratesOf, readQuote, refusalOf, rulesOf, text, toUnit, UNIT_ID, unitsOf, type Unit } from "./mapping.ts";
+import { alternatives, arrivalWindow, bookingHost, bookingPage, calendarDays, covered, DATE, dayNo, daysOf, isoDay, isoSeconds, minNights, nightsOf, ratesOf, readQuote, refusalOf, rulesOf, text, toUnit, UNIT_ID, unitsOf, type Unit } from "./mapping.ts";
 
 /**
  * A connection: what the business gave when it connected. It is sealed inside the connection token BizPlug holds
@@ -277,6 +277,7 @@ export function createLodgify(env: Env, deps: Deps = {}) {
 
     // More guests than the room type hosts: Lodgify states the number, so this needs no call.
     if (guests > u.maxGuests) return unavailable("too_many_guests");
+    if (u.adultsOnly && s.children > 0) return unknown("Lodgify marks this rental as adults only, so a stay with children is not quoted.");
 
     // Everything Lodgify is asked goes out together, so the answer fits in the time BizPlug waits: the availability
     // (a week either side for nearby dates, when that fits in 62 days), the rates, the rate settings and the quote.
@@ -301,8 +302,10 @@ export function createLodgify(env: Env, deps: Deps = {}) {
     for (const x of [a, q, r, st]) if (!x.ok && x.error instanceof AdapterError && (x.error.code === "unauthorized" || x.error instanceof LodgifyRateLimited)) throw x.error;
     if (!a.ok) throw upstream(a.error);
     const days = daysOf(a.value, first, last);
+    // The host's advance notice and booking window. Settings that could not be read limit nothing, as with the rules.
+    const arrival = arrivalWindow(st.ok ? st.value : null, now());
     // Nearby dates need the rates too (the shortest stay): without them none are suggested.
-    const alt = () => (r.ok ? alternatives(days, ratesOf(r.value), s.check_in, s.check_out, today) : []);
+    const alt = () => (r.ok ? alternatives(days, ratesOf(r.value), s.check_in, s.check_out, Math.max(today, arrival.first ?? today), arrival.last) : []);
 
     // A night Lodgify did not answer for, or not readably, is not known to be taken: the adapter cannot say.
     if (!covered(days, s.check_in, s.check_out)) return unknown("Lodgify's availability did not cover every night of this stay in a form this adapter reads.");
@@ -328,6 +331,8 @@ export function createLodgify(env: Env, deps: Deps = {}) {
     const min = minNights(ratesOf(r.value), ci);
     if (min === null) return unknown("Lodgify lists no rate for the day of arrival, so the shortest stay is not known.");
     if (co - ci < min) return unknown("Lodgify quoted a stay shorter than the shortest stay its rates list.");
+    if (arrival.first !== null && ci < arrival.first) return unknown("The host's Lodgify settings ask for more notice before arrival than this stay gives.");
+    if (arrival.last !== null && ci > arrival.last) return unknown("The host's Lodgify settings do not take bookings this far ahead.");
     if (price.currency !== conn.currency) return unknown(`Lodgify quoted in ${price.currency}, this connection's rentals are in ${conn.currency}.`);
 
     // Nothing about this quote is written anywhere. Its id carries the connection it was made for, sealed, and the

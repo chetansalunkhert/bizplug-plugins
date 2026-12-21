@@ -82,10 +82,18 @@ export type LodgifyRoom = {
   bedrooms?: number;
   bathrooms?: number;
   pets_allowed?: boolean | null;
+  adults_only?: boolean | null;
 };
 export type LodgifyPeriod = { period_start?: unknown; period_end?: unknown; is_available?: unknown; available?: unknown };
 export type LodgifyRate = { date?: unknown; is_default?: unknown; prices?: { min_stay?: unknown; max_stay?: unknown; price_per_day?: unknown }[] | null };
-export type LodgifySettings = { check_in_hour?: unknown; check_out_hour?: unknown; currency_code?: unknown };
+export type LodgifySettings = {
+  check_in_hour?: unknown;
+  check_out_hour?: unknown;
+  currency_code?: unknown;
+  advance_notice_days?: unknown;
+  advance_notice_hours?: unknown;
+  booking_window_days?: unknown;
+};
 
 /** Lodgify's Public API address (no version) and how to reach it. */
 export type LodgifyDeps = { api: string; fetch: FetchLike };

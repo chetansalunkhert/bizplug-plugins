@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { test } from "node:test";
 import { verifyJws } from "../../../kit/src/index.ts";
-import { auth, BASE, fakeLodgify, HOTEL_ROOM, KEY, lodgifyError, makeApp, QUOTE, secrets, STAY, UNIT, type Period } from "./helpers.ts";
+import { auth, BASE, fakeLodgify, HOTEL_ROOM, KEY, lodgifyError, makeApp, QUOTE, ROOMS, secrets, STAY, UNIT, type Period } from "./helpers.ts";
 
 const free = (from: string, to: string): Period => ({ period_start: `${from}T00:00:00`, period_end: `${to}T00:00:00`, is_available: true, available: 1 });
 const closed = (from: string, to: string): Period => ({ period_start: `${from}T00:00:00`, period_end: `${to}T00:00:00`, is_available: false, available: 0 });
@@ -561,6 +561,46 @@ test("a dead key answers 401, a rate limit 503 with Retry-After, a timeout 503",
 
   const html = makeApp(fakeLodgify({ on: (c) => (c.path.startsWith("/v1/availability/") ? new Response("<html>", { status: 200 }) : undefined) }));
   assert.equal((await html.call("POST", "/v1/quote", STAY, auth(await html.connect()))).status, 503);
+});
+
+test("a stay outside the host's advance notice or booking window is not quoted", async () => {
+  // It is noon on 1 March; the stay arrives on 12 March, 11 days ahead.
+  const ask = async (settings: unknown) => {
+    const app = makeApp(fakeLodgify({ settings }));
+    return (await app.call("POST", "/v1/quote", STAY, auth(await app.connect()))).json;
+  };
+  for (const settings of [{ advance_notice_days: 12 }, { advance_notice_hours: 253 }, { advance_notice_days: 1, advance_notice_hours: 253 }]) {
+    const r = await ask(settings);
+    assert.equal(r.state, "unknown", JSON.stringify(settings));
+    assert.match(r.reason, /more notice/);
+    assert.equal(r.offer, undefined);
+  }
+  const far = await ask({ booking_window_days: 10 });
+  assert.equal(far.state, "unknown");
+  assert.match(far.reason, /this far ahead/);
+  // On the limit itself, with no limit, and with a value that is not one, the stay is quoted.
+  for (const settings of [{ advance_notice_days: 11, booking_window_days: 11 }, { advance_notice_hours: 252 }, { advance_notice_days: 0, advance_notice_hours: 0, booking_window_days: 0 }, { advance_notice_days: -1, booking_window_days: null }, { advance_notice_days: "30" }])
+    assert.equal((await ask(settings)).state, "quoteable", JSON.stringify(settings));
+});
+
+test("nearby dates keep to the host's advance notice and booking window", async () => {
+  const periods = (from: string, to: string) => [free(from, "2027-03-11"), closed("2027-03-12", "2027-03-14"), free("2027-03-15", to)];
+  const app = makeApp(fakeLodgify({ periods, settings: { advance_notice_days: 9, booking_window_days: 13 } }));
+  const r = await app.call("POST", "/v1/quote", STAY, auth(await app.connect()));
+  // Taken nights are still signed as unavailable; the 9th is too soon and the 15th too far ahead.
+  assert.equal(r.json.state, "unavailable");
+  assert.deepEqual(r.json.alternatives, [{ check_in: "2027-03-10", check_out: "2027-03-12" }]);
+});
+
+test("an adults-only room is not quoted for children, without asking for a price", async () => {
+  const lodgify = fakeLodgify({ rooms: { ...ROOMS, 501: [{ ...(ROOMS[501][0] as object), adults_only: true }] } });
+  const app = makeApp(lodgify);
+  const t = await app.connect();
+  const r = await app.call("POST", "/v1/quote", STAY, auth(t));
+  assert.equal(r.json.state, "unknown");
+  assert.match(r.json.reason, /adults only/);
+  assert.equal(lodgify.to("/v1/quote/").length, 0);
+  assert.equal((await app.call("POST", "/v1/quote", { ...STAY, children: 0 }, auth(t))).json.state, "quoteable");
 });
 
 test("rules and settings are optional: a quote does not fail when the settings do", async () => {

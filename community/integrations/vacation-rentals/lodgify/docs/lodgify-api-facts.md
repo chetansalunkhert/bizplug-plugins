@@ -50,6 +50,12 @@ of `https://docs.lodgify.com/reference/<page>` or `/docs/<page>`.
   in") and `check_out_hour` ("maximum hour allowed to check out"), -1 flexible or 0 to 23; `bookability` (0 instant
   booking, 1 booking request, 2 enquiry only), `booking_window_days`, `advance_notice_days`, `preparation_time_days`,
   fees, taxes, promotions.
+- **Not read on Lodgify's own pages**, but in a third party's copy of the reference
+  (https://www.withone.ai/knowledge/lodgify/md, dated 25 February 2026, read on 21 December 2026):
+  `advance_notice_days` ("Guests cannot make a reservation less than this many days before the check-in date"),
+  `advance_notice_hours` (the same in hours, "applied in addition to `advance_notice_days`"), `booking_window_days`
+  ("Limits how many days in advance guests can book"), and `adults_only` on a room type ("Indicates if the property is
+  only available for adults"). What 0 means is not stated.
 
 ## Quote
 - `GET /v1/quote/{propertyId}?arrival&departure&roomTypes[0].Id&roomTypes[0].guest_breakdown.adults...`
