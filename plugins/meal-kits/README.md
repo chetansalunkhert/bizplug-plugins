@@ -1,6 +1,6 @@
 # BizPlug Meal Kits & Subscriptions
 
-Version 0.168.0. Pick a plan and order a weekly box for meal kits & subscriptions businesses.
+Version 0.170.0. Pick a plan and order a weekly box for meal kits & subscriptions businesses.
 
 - Main function: Pick a plan and order a weekly box
 - MCP server URL: `https://mcp.bizplug.ai/plugin/meal-kits` (streamable HTTP, no sign-in)
@@ -33,6 +33,8 @@ Version 0.168.0. Pick a plan and order a weekly box for meal kits & subscription
 
 ## Changes
 
+- **0.170.0** (20 December 2026): What your card shows while it waits for an answer now stands out over photos.
+- **0.169.0** (20 December 2026): Full screen on a phone: the end of your card is no longer hidden under ChatGPT's message box, and it scrolls by a swipe.
 - **0.168.0** (20 December 2026): Full screen on a phone: your card scrolls in full screen, and opens in full screen in ChatGPT's Android app too.
 - **0.167.0** (20 December 2026): On a phone in ChatGPT your card opens in full screen, and ChatGPT's answers show over it.
 - **0.166.0** (20 December 2026): Choose what your card shows while it is working: nine in-progress indicators, in your card's colours.

@@ -64,6 +64,8 @@
     "askMore": true,
     "askHint": true,
     "homeFocus": true,
+    "phoneRoom": true,
+    "progressSolid": true,
     "phoneFix": true,
     "phoneFull": true,
     "serviceTaps": true,

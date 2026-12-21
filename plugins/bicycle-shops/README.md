@@ -1,6 +1,6 @@
 # BizPlug Bicycle Shops & Repair
 
-Version 0.168.0. Repair bookings for bicycle shops & repair businesses.
+Version 0.170.0. Repair bookings for bicycle shops & repair businesses.
 
 - Main function: Repair bookings
 - MCP server URL: `https://mcp.bizplug.ai/plugin/bicycle-shops` (streamable HTTP, no sign-in)
@@ -35,6 +35,8 @@ Version 0.168.0. Repair bookings for bicycle shops & repair businesses.
 
 ## Changes
 
+- **0.170.0** (20 December 2026): What your card shows while it waits for an answer now stands out over photos.
+- **0.169.0** (20 December 2026): Full screen on a phone: the end of your card is no longer hidden under ChatGPT's message box, and it scrolls by a swipe.
 - **0.168.0** (20 December 2026): Full screen on a phone: your card scrolls in full screen, and opens in full screen in ChatGPT's Android app too.
 - **0.167.0** (20 December 2026): On a phone in ChatGPT your card opens in full screen, and ChatGPT's answers show over it.
 - **0.166.0** (20 December 2026): Choose what your card shows while it is working: nine in-progress indicators, in your card's colours.

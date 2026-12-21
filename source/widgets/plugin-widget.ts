@@ -146,6 +146,8 @@ const CSS = String.raw`
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:var(--bg);color:var(--fg);font:15px/1.4 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Inter,sans-serif}
 #app{padding:18px;position:relative;overflow:hidden}
+/* 0.169.0 (phoneRoom): full screen on a phone. The card scrolls inside its own body, and its end clears ChatGPT's message box. */
+html.fsroom,html.fsroom body{height:100%}html.fsroom body{overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}html.fsroom #app{padding-bottom:calc(var(--safe-b,0px) + 150px)}
 #app{z-index:1}#fx{position:fixed;inset:0;pointer-events:none;z-index:0;display:none;overflow:hidden}#fx svg{width:100%;height:100%;display:block}
 [data-bgfx] #fx{display:block}
 [data-bgfx=aurora] #fx{inset:-25%;filter:blur(26px);animation:fx-aur 22s ease-in-out infinite alternate;background:radial-gradient(34% 40% at 24% 26%,color-mix(in srgb,var(--a1) 28%,transparent),transparent 70%),radial-gradient(40% 44% at 76% 34%,color-mix(in srgb,var(--a2) 24%,transparent),transparent 70%),radial-gradient(44% 40% at 50% 86%,color-mix(in srgb,var(--a1) 16%,transparent),transparent 70%)}
@@ -171,6 +173,8 @@ html,body{background:var(--bg);color:var(--fg);font:15px/1.4 ui-sans-serif,syste
 #busy b{width:7px;height:7px;border-radius:50%;background:var(--a1);animation:busydot 1s ease-in-out infinite}#busy b:nth-child(2){animation-delay:.15s}#busy b:nth-child(3){animation-delay:.3s;background:var(--a2)}
 @keyframes busybar{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}@keyframes busydot{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-5px);opacity:1}}
 @media (prefers-reduced-motion:reduce){#busy i::after{animation:none;width:100%}#busy b{animation:none}}
+/* 0.170.0 (progressSolid): the tint is see-through on a dark card, so it lies on the card's own background colour. */
+#busy.solid span{background:linear-gradient(var(--card2,var(--card)),var(--card2,var(--card))) var(--bg);border-color:color-mix(in srgb,var(--fg) 24%,transparent)}
 #busy.own.nobar i{display:none}${PROGRESS_CSS}
 #fxi,#fxb{position:fixed;pointer-events:none;z-index:50}#fxi{inset:0;background:var(--bg)}
 #fxi.paint{-webkit-mask:linear-gradient(90deg,transparent 0 38%,#000 62%) 100% 0/260% 100% no-repeat;mask:linear-gradient(90deg,transparent 0 38%,#000 62%) 100% 0/260% 100% no-repeat;animation:fx-wipe 1s cubic-bezier(.6,0,.3,1) .1s forwards}
@@ -926,6 +930,19 @@ const onPhone = () => {
   return t && t !== "unknown" ? t === "mobile" : window.innerWidth < 640;
 };
 const inFull = () => Boolean(p().phoneFull) && curMode() === "fullscreen";
+// 0.169.0 (phoneRoom): in full screen on a phone ChatGPT keeps its message box over the bottom of the card. The card then
+// scrolls inside its own body (html.fsroom), which a host's full-screen sheet does not take a swipe from, and leaves room
+// at its end for the box and the bottom of the screen (safeArea, where ChatGPT gives it). Where the page or the body
+// scrolls, pageTop and toTop read and reset both.
+const roomOn = () => Boolean(p().phoneRoom) && curMode() === "fullscreen" && onPhone();
+function fitRoom() {
+  const on = roomOn(), el = document.documentElement;
+  el.classList.toggle("fsroom", on);
+  const ins = (((window.openai || {}).safeArea || {}).insets || {});
+  el.style.setProperty("--safe-b", (on && Number(ins.bottom) > 0 ? Math.round(Number(ins.bottom)) : 0) + "px");
+}
+const pageTop = () => (window.scrollY || 0) + (document.body.scrollTop || 0);
+function toTop() { window.scrollTo(0, 0); if (document.body) document.body.scrollTop = 0; }
 const answerWhere = () => tr(inFull() ? "The answer appears in the chat." : "The answer appears in the chat below this card.");
 const askedFull = () => tr("Asked \u2713") + " " + tr("The answer appears in the chat.");
 function phoneFull(tapped) {
@@ -1483,7 +1500,7 @@ const topPicture = () => {
 // opened on another answer has no activity yet, so it asks for the menu, which brings it.
 function goFront() {
   state.error = ""; state.ev = ""; state.efly = ""; state.hist = []; state.going = true;
-  window.scrollTo(0, 0);
+  toTop();
   if (state.home) {
     state.data.activity = state.home; state.view = "activity"; state.homeLeft = false;
     if (homeMount && homeMount.key === state.home.key) homeMount.api.front();
@@ -2017,7 +2034,7 @@ function openTour(u, name, b) {
   el.className = "tourpop"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", name || tr("Video or virtual tour"));
   el.innerHTML = '<div class="tbox"><div class="tbar"><div class="tt"><b>' + esc(name || tr("Video or virtual tour")) + "</b><span>" + esc(a.host) + '</span></div><button class="btn" data-tour-out>' + esc(tr("Open in browser")) + '</button><button class="tx" data-tour-x aria-label="' + esc(tr("Close")) + '">×</button></div><div class="tframe"></div>' +
     '<div class="note">' + esc(tr("The tour is another site’s own page and loads from there. If it does not show here, open it in your browser.")) + "</div></div>";
-  el.anchor = (b ? b.getBoundingClientRect().top : 0) + (window.scrollY || 0);
+  el.anchor = (b ? b.getBoundingClientRect().top : 0) + pageTop();
   // In ChatGPT the popup asks for the full screen and gives it back when closed; the host decides.
   el.mode = window.openai && window.openai.requestDisplayMode ? curMode() : "";
   el.addEventListener("click", (e) => { if (e.target === el || e.target.closest("[data-tour-x]")) closeTour(); else if (e.target.closest("[data-tour-out]")) openLink(a.href); });
@@ -4342,11 +4359,13 @@ function busyMark() {
     const box = el.querySelector("span");
     if (own) box.replaceChildren(progressMark(own)); else box.innerHTML = "<b></b><b></b><b></b>";
   }
+  el.classList.toggle("solid", Boolean(p() && p().progressSolid));
   el.hidden = !state.busy;
   if (state.busy) el.querySelector("span").style.top = Math.max(14, Math.min((window.innerHeight || 600) - 50, tapY - 58)) + "px";
 }
 function render() {
   busyMark();
+  fitRoom();
   const t0 = p() && p().theme;
   const theme = t0 && lightColour(t0.bg) ? "light" : (oa() && oa().theme) || "dark";
   document.documentElement.dataset.theme = theme === "light" ? "light" : "dark";
@@ -4390,7 +4409,7 @@ function render() {
   // card's frame is as tall as the card, so a panel pinned to its top could open far above what the customer sees).
   // 0.141.0 (homeFocus): a new screen opens at its top, not at the point the last one was scrolled to (in full screen
   // the card scrolls itself; inline its frame is as tall as the card and this does nothing).
-  if (p() && p().homeFocus && state.view !== state.shownView) window.scrollTo(0, 0);
+  if (p() && p().homeFocus && state.view !== state.shownView) toTop();
   state.shownView = state.view;
   placeSheet(app.querySelector(".fly .sheet"));
   if (state.view === "activity") mountActivity();
