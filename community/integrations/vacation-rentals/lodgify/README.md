@@ -283,7 +283,7 @@ listing files pass `bizplug integration check`.
 
 Everything here is read from Lodgify's documentation (docs.lodgify.com, 2 December 2026) and tested against answers
 built from its schemas. **No call was made to Lodgify.** To confirm with a real account before a business relies on
-it:
+it ([`docs/live-test-checklist.md`](docs/live-test-checklist.md) says how to check each one):
 
 1. **Whether an availability period's days are nights.** That decides whether the last day of a period that is not
    available is a taken night or the day a guest leaves. Until it is known, a stay that starts on such a day is never
